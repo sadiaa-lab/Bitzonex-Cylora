@@ -1,0 +1,21 @@
+{
+  "name": "Bitzonex Cylora",
+  "short_name": "Bitzonex Cylora",
+  "description": "An AI trading platform built for Australians.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f5fafc",
+  "theme_color": "#0d5a77",
+  "icons": [
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

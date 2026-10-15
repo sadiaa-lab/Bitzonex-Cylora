@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+
+# /thank-you is NOT disallowed, and that is deliberate. It carries a noindex
+# tag, and a crawler has to be able to fetch a page to read that tag. Blocking
+# it here would stop the fetch, and a blocked URL can still be indexed from
+# links pointing at it.
+
+Sitemap: https://bitzonexcylora-au.com/sitemap.xml

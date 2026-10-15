@@ -1,0 +1,26 @@
+node_modules
+dist
+.ssr-dist
+
+# Source downloads for the photographs. The optimised output in public/images/
+# is what ships and what is committed; this directory is a 2MB scratch space
+# that only matters when the photographs change.
+.imgtmp
+
+# Screenshots from .arttmp/shots.mjs. Regenerated on demand, and 4MB of PNGs
+# per run has no business in a repository.
+.arttmp/shots
+.arttmp/*.log
+
+# The design reference the operator supplied with the brief, kept in place
+# rather than deleted because it is the source of the palette and the light
+# reading of the layout. Not committed: it is a screenshot of another company's
+# marketing page, and the built site is the thing the repository is for.
+_ref
+
+# Editor and OS noise.
+.DS_Store
+Thumbs.db
+*.local
+.vscode/*
+!.vscode/extensions.json
