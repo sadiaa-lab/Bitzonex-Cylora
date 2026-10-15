@@ -1,14 +1,20 @@
 // Serves out/ the way Vercel will.
 //
-// Vite's own `preview` is not usable here: it applies an SPA history fallback,
-// so every unknown path returns the homepage with a 200 - which is exactly the
-// soft-404 this build is designed to avoid, and it would hide the behaviour we
-// need to check. This server instead:
+// `next start` is not usable here: this project is a static export, so there is
+// no server build to start. A plain static file server is not enough either,
+// because the site depends on the redirects and rewrites in vercel.json being
+// honoured, and a server that ignored them would pass its checks while
+// production redirected somewhere else entirely. This one reads both rules from
+// that file, so it cannot disagree with the edge. It resolves:
 //
-//   /about       -> out/about/index.html        (the rewritten route file)
-//   /about/      -> out/about/index.html
-//   /assets/x.js -> out/assets/x.js
-//   /anything    -> out/404.html                with a real 404 status
+//   /about    -> out/about.html      (the rewritten route file)
+//   /about/   -> out/about.html
+//   /_next/*  -> out/_next/*         (the hashed bundle, immutable)
+//   /anything -> out/404.html        with a real 404 status
+//
+// Those paths are the static export's shape: `next build` with
+// trailingSlash: false writes about.html rather than about/index.html, which is
+// the file layout the Vite build this replaced used to produce.
 //
 //   node .arttmp/serve-out.mjs [port]
 import { createServer } from 'node:http'
@@ -51,8 +57,8 @@ function send(res, file, status = 200) {
     body = readFileSync(file)
   } catch {
     // The file vanished between the existsSync check and the read, which means
-    // a build is running: scripts/build.mjs deletes out/ before writing it
-    // back. Without this the read throws, the throw escapes the request
+    // a build is running: next build clears out/ before writing it back.
+    // Without this the read throws, the throw escapes the request
     // handler, and Node tears the whole server down - so a build running
     // beside an audit does not just fail one request, it kills the server the
     // audit is talking to. It took a while to notice because the symptom is
