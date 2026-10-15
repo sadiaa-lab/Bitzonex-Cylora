@@ -59,9 +59,16 @@ export const FOOTER = {
       links: [
         { label: 'About Us', href: '/about' },
         { label: 'How It Works', href: '/how-it-works' },
+        { label: 'Reviews', href: '/bitzonex-cylora-reviews' },
+      ],
+    },
+    // Split out of the Column above at the operator's request on 2026-10-15, so
+    // the footer fills its row instead of leaving the middle third empty.
+    {
+      title: 'Support',
+      links: [
         { label: 'Contact Us', href: '/contact' },
         { label: 'FAQ', href: '/faq' },
-        { label: 'Reviews', href: '/bitzonex-cylora-reviews' },
       ],
     },
     // The three legal documents. They are a column of their own rather than a

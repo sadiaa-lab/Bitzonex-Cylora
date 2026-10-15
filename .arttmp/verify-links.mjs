@@ -2,7 +2,7 @@
 //
 //   node .arttmp/verify-links.mjs [baseUrl]
 //
-// Runs against the served dist/, so it tests what a visitor actually gets.
+// Runs against the served out/, so it tests what a visitor actually gets.
 // Fetches each page, extracts every href, and sorts them into:
 //
 //   internal    must return 200 (or 404 for the deliberate unknown path)
@@ -17,23 +17,19 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { ALL_ROUTES, outputMap } from './routes.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const BASE = process.argv[2] || 'http://localhost:4180'
 
-const PAGES = [
-  { route: '/', file: 'index.html' },
-  { route: '/about', file: 'about/index.html' },
-  { route: '/how-it-works', file: 'how-it-works/index.html' },
-  { route: '/contact', file: 'contact/index.html' },
-  { route: '/faq', file: 'faq/index.html' },
-  { route: '/bitzonex-cylora-reviews', file: 'bitzonex-cylora-reviews/index.html' },
-  { route: '/privacy', file: 'privacy/index.html' },
-  { route: '/terms', file: 'terms/index.html' },
-  { route: '/risk-disclosure', file: 'risk-disclosure/index.html' },
-  { route: '/thank-you', file: 'thank-you/index.html' },
-  { route: '/404', file: '404.html' },
-]
+// Read off the export rather than listed here. The listed version carried the
+// old `about/index.html` shape, and when the export started writing `about.html`
+// this suite did not go red - it threw ENOENT and stopped, taking the other nine
+// with it, because run-all runs the suites in sequence.
+const PAGES = ALL_ROUTES.map((route) => ({
+  route: route === 'home' ? '/' : `/${route}`,
+  file: outputMap()[route],
+}))
 
 let failures = 0
 function ok(label, cond, detail = '') {
@@ -41,7 +37,7 @@ function ok(label, cond, detail = '') {
   console.log(`${cond ? 'PASS' : 'FAIL'}  ${label}${cond || !detail ? '' : `\n      ${detail}`}`)
 }
 
-const read = (file) => readFileSync(path.join(ROOT, 'dist', file), 'utf8')
+const read = (file) => readFileSync(path.join(ROOT, 'out', file), 'utf8')
 
 /** Every href in the document, plus the element it sits on. */
 function hrefs(html) {

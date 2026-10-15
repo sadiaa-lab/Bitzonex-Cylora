@@ -13,28 +13,22 @@ import { fileURLToPath } from 'node:url'
 import { MARKETS } from '../src/data/home.js'
 import { seo, SITE } from '../src/data/seo.js'
 import { RELAY_ENDPOINT } from '../src/data/site.js'
-import { ALL_ROUTES, INDEXABLE_ROUTES } from '../src/routes.js'
+import { ALL_ROUTES, INDEXABLE_ROUTES, outputMap } from './routes.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const dist = path.join(ROOT, 'dist')
+const OUT = path.join(ROOT, 'out')
 
-// The route to output path map, derived from the same list scripts/build.mjs
-// writes from.
+// The route to output path map. It was derived here from src/routes.js plus a
+// rule about where each route's file lands; it now comes from routes.mjs, which
+// reads the file names straight out of the export.
 //
-// It was a hand written map of nine routes in the sibling template until a
-// time when two routes were added to that template and this suite went on
-// passing while checking neither of them. Every assertion in this file loops
-// over OUTPUT, so a page missing from it is a page that skips the head tags,
-// the JSON-LD, the risk warning, the third party sweep and the placeholder
-// check, and reports green while doing it. Deriving it is the only version of
-// this that cannot rot, and it is why this build's route list can be cut down
-// to the pages the operator asked for without leaving a stale entry behind.
-const OUTPUT = Object.fromEntries(
-  ALL_ROUTES.map((route) => [
-    route,
-    route === 'home' ? 'index.html' : route === '404' ? '404.html' : `${route}/index.html`,
-  ]),
-)
+// The reason it is derived at all is unchanged and worth keeping: every
+// assertion in this file loops over OUTPUT, so a route missing from it is a
+// route that skips the head tags, the JSON-LD, the risk warning, the third party
+// sweep and the placeholder check, and reports green while doing it. A hand
+// written map is a map that rots, and the first version of this one silently
+// stopped checking two routes the day they were added.
+const OUTPUT = outputMap()
 
 let failures = 0
 function ok(label, cond, detail = '') {
@@ -44,7 +38,7 @@ function ok(label, cond, detail = '') {
 
 function read(rel) {
   try {
-    return readFileSync(path.join(dist, rel), 'utf8')
+    return readFileSync(path.join(OUT, rel), 'utf8')
   } catch {
     return null
   }
@@ -54,50 +48,73 @@ console.log('--- files ---')
 for (const [route, rel] of Object.entries(OUTPUT)) {
   let size = 0
   try {
-    size = statSync(path.join(dist, rel)).size
+    size = statSync(path.join(OUT, rel)).size
   } catch {
     /* missing */
   }
   ok(`${rel} exists and is not empty`, size > 0, `${size} bytes`)
 }
 
-console.log('\n--- css is inlined, not requested ---')
-const assets = (() => {
+// THE CSS IS NO LONGER INLINED INTO EVERY PAGE, and this records why the
+// assertions changed rather than what they were replaced with.
+//
+// The Vite build read the one CSS file and pasted it into a <style> block in
+// every prerendered page, so nothing blocked the first paint. Next emits a
+// <link rel="stylesheet"> to one hashed file in _next/static/css/ instead,
+// which is render blocking on the first page and free on every page after it,
+// because the file is cached rather than re-sent eleven times.
+//
+// The rule behind the old checks still holds and is still tested: the CSS has to
+// ship, and it has to still contain the two rules whose absence is invisible.
+// What changed is where it is read from, so the checks read it from the file.
+console.log('\n--- the stylesheet ships, and carries the rules that matter ---')
+const home = read('index.html') ?? ''
+
+const cssHrefs = [...home.matchAll(/<link[^>]+rel="stylesheet"[^>]*href="([^"]+)"/g)].map((m) => m[1])
+ok('exactly one stylesheet is linked', cssHrefs.length === 1, cssHrefs.join(', '))
+// Next puts the stylesheet under /_next/static/ and does not promise which
+// subdirectory - it is /css/ here and /chunks/ in some builds - so this checks
+// the origin and the extension rather than a path that is Next's business.
+ok(
+  'the stylesheet is the hashed build output',
+  /^\/_next\/static\/.*\.css$/.test(cssHrefs[0] ?? ''),
+  String(cssHrefs[0]),
+)
+
+const css = (() => {
+  if (!cssHrefs[0]) return ''
   try {
-    return readdirSync(path.join(dist, 'assets'))
+    return readFileSync(path.join(OUT, cssHrefs[0].replace(/^\//, '')), 'utf8')
   } catch {
-    return []
+    return ''
   }
 })()
-ok('no .css left in dist/assets', !assets.some((f) => f.endsWith('.css')), assets.join(', '))
-const home = read('index.html') ?? ''
-ok('no <link rel="stylesheet"> in the document', !/<link[^>]+rel="stylesheet"/.test(home))
-ok('an inline <style> block is present', /<style>[\s\S]{1000,}<\/style>/.test(home))
+ok('the stylesheet is not empty', css.length > 5000, `${css.length} chars`)
 
 // The honeypot is hidden by CSS, so a build that dropped the rule would leave
 // the field visible to visitors and defeat the point of having it.
-ok('the inlined CSS carries the honeypot rule', home.includes('.hp'))
+ok('the stylesheet carries the honeypot rule', css.includes('.hp'))
 
 // The minifier drops the space after the colon, so match loosely.
 ok(
-  'the inlined CSS carries the reduced-motion block',
-  /@media\s*\(prefers-reduced-motion:\s*reduce\)/.test(home),
+  'the stylesheet carries the reduced-motion block',
+  /@media\s*\(prefers-reduced-motion:\s*reduce\)/.test(css),
 )
 // The html.js selector is the load-bearing part. `.js .reveal` alone ties with
 // the rule that hides it and only wins on source order, which is a fragile
 // thing to depend on for whether content is readable.
 ok(
   'reduced motion overrides the reveal hide rule at higher specificity',
-  /reduce\)\{[^@]*html\.js \.reveal[^{]*\{[^}]*opacity:1/.test(home),
+  /reduce\)\{[^@]*html\.js \.reveal[^{]*\{[^}]*opacity:1/.test(css),
   'the html.js .reveal override is missing from the reduced-motion block',
 )
 
 console.log('\n--- nothing unused or oversized ships ---')
 {
-  const root = readdirSync(dist).filter((f) => f.endsWith('.png'))
+  const root = readdirSync(OUT).filter((f) => f.endsWith('.png'))
   const allowed = new Set(['og-image.png', 'apple-touch-icon.png'])
   const stray = root.filter((f) => !allowed.has(f))
-  ok('no stray PNGs at the root of dist', stray.length === 0, stray.join(', '))
+  ok('no stray PNGs at the root of the export', stray.length === 0, stray.join(', '))
 
   // Nothing over 400 KB anywhere. The flag set is 242 SVGs and lives under
   // public/flags, so this is also what catches one of them being replaced by a
@@ -109,11 +126,11 @@ console.log('\n--- nothing unused or oversized ships ---')
       if (entry.isDirectory()) walk(full)
       else {
         const size = statSync(full).size
-        if (size > 500 * 1024) big.push(`${path.relative(dist, full)} (${Math.round(size / 1024)} KB)`)
+        if (size > 500 * 1024) big.push(`${path.relative(OUT, full)} (${Math.round(size / 1024)} KB)`)
       }
     }
   }
-  walk(dist)
+  walk(OUT)
   // The ceiling was 400 KB when the site was nine pages. Twenty two pages of
   // section data are in the bundle, so it moved. This is the number to watch
   // if the bundle keeps growing: the pages are prerendered, so nothing here
@@ -122,7 +139,7 @@ console.log('\n--- nothing unused or oversized ships ---')
 
   // Every country in the picker needs its flag, or the field renders a broken
   // image for that visitor.
-  const flags = readdirSync(path.join(dist, 'flags')).filter((f) => f.endsWith('.svg'))
+  const flags = readdirSync(path.join(OUT, 'flags')).filter((f) => f.endsWith('.svg'))
   ok('every country has a flag', flags.length === 242, `${flags.length} flags`)
   for (const iso of ['au', 'nz', 'gb', 'us', 'in', 'za', 'ng']) {
     ok(`the ${iso.toUpperCase()} flag ships`, flags.includes(`${iso}.svg`))
@@ -132,11 +149,17 @@ console.log('\n--- nothing unused or oversized ships ---')
 console.log('\n--- prerendered body is real ---')
 for (const [route, rel] of Object.entries(OUTPUT)) {
   const html = read(rel) ?? ''
-  const m = html.match(/<div id="root">([\s\S]*)<\/div>\s*<script|<div id="root">([\s\S]*?)<\/body>/)
-  const body = (m?.[1] ?? m?.[2] ?? '').trim()
-  // The single most important SSG assertion: an empty #root means the
-  // prerender produced nothing and the page is a blank shell until JS runs.
-  ok(`${route}: #root is not empty`, body.length > 400, `${body.length} chars`)
+  // THE MARKUP IS MEASURED BETWEEN <main> AND </main> RATHER THAN INSIDE A
+  // <div id="root">. That div was where the Vite build mounted React and where
+  // it wrote the prerendered HTML; Next renders the body itself, so there is no
+  // #root to look in.
+  //
+  // The assertion itself is the single most important one in this file and it is
+  // unchanged: an empty body means the prerender produced nothing and the page
+  // is a blank shell until JavaScript runs.
+  const m = html.match(/<main id="main">([\s\S]*)<\/main>/)
+  const body = (m?.[1] ?? '').replace(/<[^>]*>/g, '').trim()
+  ok(`${route}: the pre-rendered body carries text`, body.length > 200, `${body.length} chars`)
 }
 
 console.log('\n--- head is correct per route ---')
@@ -182,10 +205,19 @@ for (const [route, rel] of Object.entries(OUTPUT)) {
 
   ok(`${route}: robots matches seo.js`, html.includes(`content="${conf.robots}"`))
 
-  const modules = (html.match(/<script type="module"/g) || []).length
-  ok(`${route}: exactly one module script`, modules === 1, `${modules}`)
-  const preloads = (html.match(/rel="modulepreload"/g) || []).length
-  ok(`${route}: exactly one modulepreload`, preloads === 1, `${preloads}`)
+  // Next splits the client bundle into chunks and emits however many script
+  // tags that takes, so "exactly one module script" and "exactly one
+  // modulepreload" no longer describe anything true. What still matters is that
+  // the page ships a bundle from its own origin and that nothing third party is
+  // loaded, which is what these two check instead.
+  const scripts = [...html.matchAll(/<script[^>]+src="([^"]+)"/g)].map((m) => m[1])
+  ok(
+    `${route}: ships at least one script, all from this origin`,
+    scripts.length > 0 && scripts.every((s) => s.startsWith('/_next/') || s.startsWith('/')),
+    scripts.join(', '),
+  )
+  const thirdParty = scripts.filter((s) => /^(https?:)?\/\//.test(s))
+  ok(`${route}: loads no third party script`, thirdParty.length === 0, thirdParty.join(', '))
 
   ok(`${route}: lang is en-AU`, html.includes('<html lang="en-AU"'))
   // noSocial routes (the 404 and the thank you page) carry no social tags at
@@ -277,7 +309,7 @@ for (const [route, rel] of Object.entries(OUTPUT)) {
 // no tracking, and the pages above are checked for the absence that makes it
 // true.
 {
-  const privacy = read('privacy/index.html') ?? ''
+  const privacy = read('privacy.html') ?? ''
   ok(
     'the privacy policy says there is no third party analytics',
     /loads no third party analytics/.test(privacy),
@@ -334,7 +366,7 @@ for (const [route, rel] of Object.entries(OUTPUT)) {
 // page. Google treats a mismatch between FAQPage markup and visible content as
 // spam, and the two are built from one array so they cannot drift.
 {
-  const faqHtml = read('faq/index.html') ?? ''
+  const faqHtml = read('faq.html') ?? ''
   const block = [...faqHtml.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)]
     .map(([, raw]) => {
       try {
@@ -365,7 +397,7 @@ const joined = all.join('\n')
 // Every page except the legal ones. With twenty two pages a fixed slice no
 // longer covers the site, and a page left out of the slice is a page the
 // sweep silently stops checking.
-const LEGAL = ['terms/index.html', 'privacy/index.html', 'risk-disclosure/index.html', '404.html', 'thank-you/index.html']
+const LEGAL = ['terms.html', 'privacy.html', 'risk-disclosure.html', '404.html', 'thank-you.html']
 const marketing = Object.entries(OUTPUT)
   .filter(([, rel]) => !LEGAL.includes(rel))
   .map(([, rel]) => read(rel) ?? '')
@@ -605,7 +637,7 @@ for (const [route, rel] of Object.entries(OUTPUT)) {
 }
 
 console.log('\n--- the form ---')
-for (const rel of ['index.html', 'contact/index.html']) {
+for (const rel of ['index.html', 'contact.html']) {
   const html = read(rel) ?? ''
   for (const id of ['firstName', 'lastName', 'email', 'phone']) {
     ok(`${rel}: input#${id} is prerendered`, html.includes(`id="${id}"`), '')

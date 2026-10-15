@@ -61,7 +61,7 @@ async function startServer() {
       console.log(`skipping port ${port}: Chrome refuses it`)
       continue
     }
-    const child = spawn(process.execPath, ['.arttmp/serve-dist.mjs', String(port)], { cwd: ROOT, stdio: 'ignore' })
+    const child = spawn(process.execPath, ['.arttmp/serve-out.mjs', String(port)], { cwd: ROOT, stdio: 'ignore' })
     let ok = false
     for (let i = 0; i < 25 && !ok; i++) {
       await wait(200)
@@ -83,7 +83,7 @@ async function startServer() {
     if (ok) {
       PORT = port
       BASE = `http://localhost:${port}`
-      console.log(`serving dist/ on ${BASE}`)
+      console.log(`serving out/ on ${BASE}`)
       return child
     }
     child.kill()
@@ -92,13 +92,16 @@ async function startServer() {
 }
 
 async function main() {
-  const build = spawnSync(process.execPath, ['scripts/build.mjs'], { cwd: ROOT, stdio: 'inherit' })
+  // next build, rather than the hand rolled scripts/build.mjs the Vite version
+  // ran. npx rather than a path because Next is a binary, and shell: true
+  // because on Windows npx is a .cmd that spawnSync will not execute directly.
+  const build = spawnSync('npx', ['next', 'build'], { cwd: ROOT, stdio: 'inherit', shell: true })
   if (build.status !== 0) {
     console.error('\nthe build failed, so there is nothing to audit')
     process.exit(1)
   }
 
-  // Static suites: they read dist/ off disk. No browser and no server, so
+  // Static suites: they read out/ off disk. No browser and no server, so
   // they run first and fast - if the build is broken it is better to hear it
   // in two seconds than after four Chrome launches.
   //

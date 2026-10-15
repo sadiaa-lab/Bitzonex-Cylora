@@ -4,16 +4,17 @@ Marketing site for Bitzonex Cylora, an AI trading platform aimed at Australian
 residents.
 Domain: `bitzonexcylora-au.com`.
 
-React and Vite, no component library. Every route is prerendered to static HTML
-at build time and hydrated in the browser.
+Next.js (App Router) with a **static export**, no component library. Every route
+is prerendered to plain HTML at build time and hydrated in the browser. Nothing
+runs on a server.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `npm run dev` | Vite dev server. No prerender, no inlined CSS. |
-| `npm run build` | Full production build into `dist/`, including `sitemap.xml`. |
-| `npm run preview` | Serves the built `dist/`. |
+| `npm run dev` | Next dev server. No prerender, no inlined CSS. |
+| `npm run build` | Production build into `out/`, including `sitemap.xml`. |
+| `npm run start` | Serves a built app. Not used here - the export is static. |
 | `npm run audit` | Runs all ten audit suites. Builds first. |
 | `npm run images` | Redraws `og-image.png`, `apple-touch-icon.png`, `favicon.svg`. |
 | `npm run photos` | Re-encodes `.imgtmp/` into `public/images/`. |
@@ -23,17 +24,52 @@ reaches the network or needs a rasteriser is a build that fails somewhere else.
 
 ## Routes
 
-`/` · `/about` · `/contact` · `/faq` · `/terms` · `/privacy` ·
-`/risk-disclosure` · `/thank-you` · `404`
+`/` · `/about` · `/how-it-works` · `/contact` · `/faq` ·
+`/bitzonex-cylora-reviews` · `/terms` · `/privacy` · `/risk-disclosure` ·
+`/thank-you` · `404`
 
-Those are the pages the operator asked for, and nothing else. There is
-deliberately no separate register page: the form lives on the homepage at
-`#register` and on `/contact`, and every legacy path (`/signup`, `/register`,
-`/get-started` and friends) redirects to the homepage rather than to a stub.
+One folder per route under [app/](app/). There is deliberately no separate
+register page: the form lives on the homepage at `#register` and on `/contact`,
+and every legacy path (`/signup`, `/register`, `/get-started` and friends)
+redirects to the homepage rather than to a stub.
 
 `/thank-you` is `noindex, nofollow` with no canonical (the two are
-contradictory signals). The 404 ships as `dist/404.html` and is served with a
-real 404 status, never as an SPA fallback returning the homepage at 200.
+contradictory signals). `app/not-found.jsx` is served with a **real 404
+status**, never as an SPA fallback returning the homepage at 200.
+
+## Why the stack changed, and what it cost
+
+This site was React + Vite with a hand written router, a hand written SSG in
+`scripts/build.mjs`, and a `dist/404.html` plus a host rewrite to get a real 404.
+The operator asked for Next.js on 2026-10-15, and the standing brief in
+`CLAUDE.md` §5 names React + Vite, so this is a deliberate departure rather than
+a drift.
+
+The conversion is a change of plumbing and nothing else. Every component, every
+data file and the whole stylesheet are the same files with the same contents.
+What moved:
+
+| Was | Now |
+|---|---|
+| `src/App.jsx` router + `src/routes.js` | Folders under `app/` |
+| `src/components/Seo.jsx` writing the head at runtime | `generateMetadata` via [src/lib/metadata.js](src/lib/metadata.js) |
+| `scripts/build.mjs` prerendering each route | `next build`, `output: 'export'` |
+| The sitemap block in `build.mjs` | [app/sitemap.js](app/sitemap.js), same filter |
+| `dist/404.html` + a vercel.json rewrite | `app/not-found.jsx` |
+| CSS inlined into every page | One hashed stylesheet in `_next/static/` |
+| `about/index.html` | `about.html`, so vercel.json's rewrites moved with it |
+
+**The one substantive change to the site's own data:** the homepage canonical in
+`src/data/seo.js` lost its trailing slash. Next normalises the root of a URL
+when it builds a canonical, so `https://bitzonexcylora-au.com/` came out without
+it however it was passed in. Rather than a post-build step rewriting the output
+to disagree with the framework, the source of truth moved one character and the
+canonical, the `og:url` and the sitemap agree again - they all read that line.
+
+**What Next did NOT change, and the audit proves it:** the form still posts the
+same JSON to the same relay with the same `offerName`; `/thank-you` is still
+noindex with no canonical; the 404 still answers with a real 404 status; and the
+site still loads no third party script.
 
 ## The design system: Layered Panels
 
@@ -243,10 +279,15 @@ produced a full set of perfectly good images of the wrong product. Any suite you
 run by hand needs the same care:
 
 ```
-node .arttmp/serve-dist.mjs 4455
+node .arttmp/serve-out.mjs 4455
 curl -s http://localhost:4455/ | grep '<title>'   # must say Bitzonex Cylora
 node .arttmp/verify-a11y.mjs http://localhost:4455
 ```
+
+`serve-out.mjs` reads vercel.json's rewrites and redirects rather than repeating
+them, so the local server and the edge cannot disagree about where a path goes.
+It is the same rule the rest of the harness follows: one source, or the test and
+production drift while both report green.
 
 `live-probe.mjs` is deliberately not part of the run. It is the one suite that
 posts to the live relay, which rate-limits to three attempts per five minutes

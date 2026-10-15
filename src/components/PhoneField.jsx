@@ -1,3 +1,5 @@
+'use client'
+
 import { countries } from '../data/countries.js'
 import { dialCodeOf } from '../lib/phoneRules.js'
 import { ChevronDown } from './icons.jsx'

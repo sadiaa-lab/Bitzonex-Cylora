@@ -4,7 +4,7 @@
 //   node .arttmp/shots.mjs [baseUrl]
 import { spawn } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { ALL_ROUTES } from '../src/routes.js'
+import { ALL_ROUTES } from './routes.mjs'
 
 const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe'
 const PORT = 9345
@@ -83,7 +83,7 @@ async function main() {
     console.error(
       `\n${BASE} is serving "${title}", which is not this site.\n` +
         `Another session's server owns that port. Start one that is ours:\n` +
-        `  node .arttmp/serve-dist.mjs 4211   # untested, then: node .arttmp/shots.mjs http://localhost:4211`,
+        `  node .arttmp/serve-out.mjs 4211   # untested, then: node .arttmp/shots.mjs http://localhost:4211`,
     )
     process.exit(1)
   }

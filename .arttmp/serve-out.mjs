@@ -1,23 +1,23 @@
-// Serves dist/ the way Vercel will.
+// Serves out/ the way Vercel will.
 //
 // Vite's own `preview` is not usable here: it applies an SPA history fallback,
 // so every unknown path returns the homepage with a 200 - which is exactly the
 // soft-404 this build is designed to avoid, and it would hide the behaviour we
 // need to check. This server instead:
 //
-//   /about       -> dist/about/index.html        (the rewritten route file)
-//   /about/      -> dist/about/index.html
-//   /assets/x.js -> dist/assets/x.js
-//   /anything    -> dist/404.html                with a real 404 status
+//   /about       -> out/about/index.html        (the rewritten route file)
+//   /about/      -> out/about/index.html
+//   /assets/x.js -> out/assets/x.js
+//   /anything    -> out/404.html                with a real 404 status
 //
-//   node .arttmp/serve-dist.mjs [port]
+//   node .arttmp/serve-out.mjs [port]
 import { createServer } from 'node:http'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const DIST = path.join(ROOT, 'dist')
+const OUT = path.join(ROOT, 'out')
 const PORT = Number(process.argv[2] || 4180)
 
 const TYPES = {
@@ -51,7 +51,7 @@ function send(res, file, status = 200) {
     body = readFileSync(file)
   } catch {
     // The file vanished between the existsSync check and the read, which means
-    // a build is running: scripts/build.mjs deletes dist/ before writing it
+    // a build is running: scripts/build.mjs deletes out/ before writing it
     // back. Without this the read throws, the throw escapes the request
     // handler, and Node tears the whole server down - so a build running
     // beside an audit does not just fail one request, it kills the server the
@@ -64,7 +64,18 @@ function send(res, file, status = 200) {
   res.writeHead(status, {
     'Content-Type': TYPES[ext] ?? 'application/octet-stream',
     // Match Vercel: HTML is revalidated, hashed assets are immutable.
-    'Cache-Control': ext === '.html' ? 'no-cache' : file.includes(`${path.sep}assets${path.sep}`) ? 'public, max-age=31536000, immutable' : 'public, max-age=3600',
+    //
+    // `_next` is where Next puts the hashed bundle, and it carries a content
+    // hash in the file name exactly as the old `assets/` directory did, so it
+    // gets the immutable header. Without this branch it fell through to the
+    // one hour default and the suite was measuring a cache policy the site does
+    // not actually ship.
+    'Cache-Control':
+      ext === '.html'
+        ? 'no-cache'
+        : file.includes(`${path.sep}assets${path.sep}`) || file.includes(`${path.sep}_next${path.sep}`)
+          ? 'public, max-age=31536000, immutable'
+          : 'public, max-age=3600',
   })
   res.end(body)
 }
@@ -100,22 +111,22 @@ function handle(req, res) {
   }
 
   // Real file first (assets, fonts, flags, robots.txt, sitemap.xml).
-  const direct = path.join(DIST, urlPath)
+  const direct = path.join(OUT, urlPath)
   if (isFile(direct)) return send(res, direct)
 
   // Route rewrites.
   const routeFile = ROUTE_FILES[urlPath]
   if (routeFile) {
-    const f = path.join(DIST, routeFile)
+    const f = path.join(OUT, routeFile)
     if (existsSync(f)) return send(res, f)
   }
 
   // Home.
-  if (urlPath === '' || urlPath === '/') return send(res, path.join(DIST, 'index.html'))
+  if (urlPath === '' || urlPath === '/') return send(res, path.join(OUT, 'index.html'))
 
   // Everything else is a genuine 404 — with the prerendered 404 document and
   // a real 404 status, which is the whole point of not having an SPA fallback.
-  const notFound = path.join(DIST, '404.html')
+  const notFound = path.join(OUT, '404.html')
   if (existsSync(notFound)) return send(res, notFound, 404)
   res.writeHead(404, { 'Content-Type': 'text/plain' })
   res.end('404')
@@ -133,5 +144,5 @@ createServer((req, res) => {
     res.end(`server error: ${error.message}`)
   }
 }).listen(PORT, () => {
-  console.log(`serving dist/ on http://localhost:${PORT}`)
+  console.log(`serving out/ on http://localhost:${PORT}`)
 })

@@ -1,3 +1,5 @@
+'use client'
+
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from 'react'
 import { PRIVACY, TERMS } from '../data/pages.js'
 import { Close } from './icons.jsx'

@@ -17,11 +17,11 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { ALL_ROUTES } from '../src/routes.js'
+import { ALL_ROUTES, outputMap } from './routes.mjs'
 import { seo, SITE } from '../src/data/seo.js'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const DIST = path.join(ROOT, 'dist')
+const OUT = path.join(ROOT, 'out')
 const BASE = process.argv[2] || 'http://localhost:4180'
 
 let failures = 0
@@ -30,10 +30,9 @@ function ok(label, cond, detail = '') {
   console.log(`${cond ? 'PASS' : 'FAIL'}  ${label}${cond || !detail ? '' : `\n      ${detail}`}`)
 }
 
-const fileFor = (route) =>
-  route === 'home' ? 'index.html' : route === '404' ? '404.html' : `${route}/index.html`
+const fileFor = (route) => outputMap()[route]
 const urlFor = (route) => (route === 'home' ? '/' : `/${route}`)
-const read = (route) => readFileSync(path.join(DIST, fileFor(route)), 'utf8')
+const read = (route) => readFileSync(path.join(OUT, fileFor(route)), 'utf8')
 
 async function status(url) {
   try {
@@ -92,12 +91,18 @@ async function main() {
   }
 
   console.log('\n--- sitemap, canonicals and routes agree ---')
-  const sitemap = readFileSync(path.join(DIST, 'sitemap.xml'), 'utf8')
+  const sitemap = readFileSync(path.join(OUT, 'sitemap.xml'), 'utf8')
   const listed = [...sitemap.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1])
   const indexable = ALL_ROUTES.filter((r) => r !== '404' && r !== 'thank-you')
 
   for (const route of indexable) {
-    ok(`sitemap lists ${urlFor(route)}`, listed.includes(`${SITE}${urlFor(route)}`), urlFor(route))
+    // Against the canonical in src/data/seo.js, not rebuilt by concatenating the
+    // origin and the path. That rebuild produced `https://bitzonexcylora-au.com/`
+    // for the homepage and the sitemap now says `https://bitzonexcylora-au.com`,
+    // so the check reported a mismatch with the file it was reading. The two are
+    // supposed to be the same string, and this is where that is held.
+    const expected = seo[route].canonical
+    ok(`sitemap lists ${urlFor(route)} at its canonical`, listed.includes(expected), expected)
   }
   ok('sitemap has no extras', listed.length === indexable.length, `${listed.length} listed, ${indexable.length} expected`)
   ok('sitemap excludes /thank-you', !listed.some((u) => u.includes('thank-you')))
@@ -147,12 +152,12 @@ async function main() {
     const r = await status(`${BASE}/${file}`)
     ok(`${what} is served`, r.code === 200, `${r.code}`)
   }
-  const robots = readFileSync(path.join(DIST, 'robots.txt'), 'utf8')
+  const robots = readFileSync(path.join(OUT, 'robots.txt'), 'utf8')
   ok('robots.txt allows crawling', /Allow: \//.test(robots))
   ok('robots.txt points at the sitemap', robots.includes(`${SITE}/sitemap.xml`))
   ok('robots.txt does not block /thank-you', !/Disallow:\s*\/thank-you/.test(robots))
 
-  const manifest = JSON.parse(readFileSync(path.join(DIST, 'site.webmanifest'), 'utf8'))
+  const manifest = JSON.parse(readFileSync(path.join(OUT, 'site.webmanifest'), 'utf8'))
   ok('the manifest names the site', manifest.name === 'Bitzonex Cylora', manifest.name)
   ok('the manifest has icons', Array.isArray(manifest.icons) && manifest.icons.length > 0)
 

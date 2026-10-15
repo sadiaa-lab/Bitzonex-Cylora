@@ -1,4 +1,4 @@
-// Accessibility verification against the built dist/.
+// Accessibility verification against the built out/.
 //
 // The contrast checks recompute the WCAG ratio from the CSS custom properties
 // as the browser actually resolved them, rather than trusting the token block

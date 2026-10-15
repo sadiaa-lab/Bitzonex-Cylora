@@ -750,7 +750,7 @@ html.js .reveal.is-in {
 .hero {
   position: relative;
   overflow: hidden;
-  padding: 72px 0 150px;
+  padding: 72px 0 72px;
   background:
     radial-gradient(900px 520px at 8% -8%, var(--brand-100), transparent 62%),
     radial-gradient(760px 460px at 92% 4%, var(--amber-100), transparent 60%),
@@ -3389,7 +3389,7 @@ html.js .reveal.is-in {
   }
 
   .hero {
-    padding: 52px 0 104px;
+    padding: 52px 0;
   }
 
   .hero__grid,
@@ -3525,7 +3525,7 @@ html.js .reveal.is-in {
 
   .hero,
   .page-hero {
-    padding: 40px 0 84px;
+    padding: 40px 0;
   }
 
   .steps,
@@ -4313,12 +4313,11 @@ html.js .reveal.is-in {
   background: rgba(255, 255, 255, 0.92);
   backdrop-filter: saturate(180%) blur(16px);
   border-bottom: 1px solid var(--line-soft);
-  transition: box-shadow 0.25s ease;
 }
 
-.site-header.is-scrolled {
-  box-shadow: var(--shadow-sm);
-}
+/* The is-scrolled state is declared once, further down, and it is `box-shadow:
+   none`. A second declaration here setting a shadow was overridden by it and
+   did nothing but mislead whoever read this block first. */
 
 .site-header__inner {
   min-height: var(--header-h);
@@ -4664,144 +4663,6 @@ html.js .reveal.is-in {
 }
 
 /* =========================================================
-   The floating coin
-   =========================================================
-   A drawn bitcoin in the hero's lower left, drifting slowly behind the copy.
-
-   IT IS BUILT FROM CSS, not an image or a 3D library. Two reasons, and both are
-   constraints rather than preferences: the privacy policy says this site makes
-   no third party requests, so a hosted 3D model or a CDN script is out; and a
-   bitmap of a coin at this size is a heavier download than the whole rest of
-   the page's markup.
-
-   The depth comes from layered gradients rather than from a render: a bright
-   off centre highlight for the face, a darker band at the bottom right for the
-   turning edge, and two shadows - a tight one for contact with the page and a
-   wide coloured one for the glow.
-
-   IT SITS INSIDE THE HERO'S BOUNDS ON PURPOSE. The hero clips its overflow, and
-   both .arttmp/verify-responsive.mjs and shots.mjs measure whether an element's
-   right edge passes the viewport. A decorative element that overflows fails
-   those checks even though it is invisible, which is the same trap the glow
-   circles on the dark bands hit. Everything here is inside the box.
-   ========================================================= */
-
-.hero__coin {
-  position: absolute;
-  left: 48px;
-  bottom: 34px;
-  z-index: 0;
-  width: 190px;
-  height: 190px;
-  border-radius: 50%;
-  pointer-events: none;
-  user-select: none;
-  opacity: 0.9;
-  transform: rotate(-14deg);
-  animation: coin-float 9s ease-in-out infinite;
-
-  /* The turning edge, then the face, then the two marks that make it read as a
-     struck coin rather than a filled circle. */
-  background:
-    radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.85), transparent 42%),
-    radial-gradient(circle at 66% 76%, rgba(138, 54, 9, 0.5), transparent 52%),
-    linear-gradient(148deg, var(--amber-300) 0%, var(--amber-500) 46%, var(--amber-700) 100%);
-  box-shadow:
-    inset 0 0 0 8px rgba(255, 255, 255, 0.22),
-    inset 0 -14px 26px rgba(138, 54, 9, 0.34),
-    0 18px 34px rgba(5, 44, 60, 0.18),
-    0 30px 70px rgba(249, 115, 22, 0.24);
-}
-
-/* The struck ring, just inside the rim. */
-.hero__coin::before {
-  content: '';
-  position: absolute;
-  inset: 22px;
-  border-radius: 50%;
-  border: 3px solid rgba(255, 255, 255, 0.35);
-}
-
-/* The glyph. Set in the same sans as the site, because a bitcoin sign is a
-   character rather than an illustration, and it is what a reader recognises. */
-.hero__coin::after {
-  content: '₿';
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: rgba(255, 255, 255, 0.92);
-  font-size: 92px;
-  font-weight: 700;
-  line-height: 1;
-  text-shadow: 0 3px 8px rgba(138, 54, 9, 0.4);
-}
-
-@keyframes coin-float {
-  0%,
-  100% {
-    transform: rotate(-14deg) translateY(0);
-  }
-  50% {
-    transform: rotate(-10deg) translateY(-18px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hero__coin {
-    animation: none;
-  }
-}
-
-@media (max-width: 1080px) {
-  .hero__coin {
-    width: 150px;
-    height: 150px;
-    left: 32px;
-  }
-
-  .hero__coin::after {
-    font-size: 72px;
-  }
-}
-
-/* The hero is one column below 900px, so the coin would sit behind the form
-   rather than in space beside the copy. It shrinks and moves out of the way. */
-@media (max-width: 900px) {
-  .hero__coin {
-    width: 120px;
-    height: 120px;
-    left: auto;
-    right: 24px;
-    bottom: auto;
-    top: 26px;
-    opacity: 0.5;
-  }
-
-  .hero__coin::after {
-    font-size: 58px;
-  }
-
-  .hero__coin::before {
-    inset: 14px;
-    border-width: 2px;
-  }
-}
-
-@media (max-width: 640px) {
-  .hero__coin {
-    width: 92px;
-    height: 92px;
-    opacity: 0.4;
-  }
-
-  .hero__coin::after {
-    font-size: 44px;
-  }
-}
-
-/* =========================================================
    The closing photograph, centred
    =========================================================
    The operator's note: the picture sits at the bottom of the band rather than
@@ -4847,171 +4708,6 @@ html.js .reveal.is-in {
 /* =========================================================
    OPERATOR CHANGES, 2026-10-15
    ========================================================= */
-
-/* =========================================================
-   The hero coins
-   =========================================================
-   There was one bitcoin, 190px, at nearly full opacity - which made it the
-   second loudest thing on the page after the headline. The operator's note was
-   to shrink it and add two more behind it, faded, as background.
-
-   So: bitcoin leads at 128px and most of its opacity, ethereum and a currency
-   pair sit behind it, smaller and under a third opacity each. They read as
-   texture and as a market, rather than as three objects competing with the
-   form.
-
-   Every one of them is inside the hero's own bounds. The hero clips its
-   overflow, and .arttmp/verify-responsive.mjs measures each element's right
-   edge against the viewport, so a coin hanging past an edge would fail a check
-   while being invisible on screen.
-
-   The group is `aria-hidden` in the markup and takes no pointer events.
-   ========================================================= */
-
-.hero__coins {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  user-select: none;
-}
-
-.hero__coin {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  font-weight: 700;
-  line-height: 1;
-  animation: coin-float 9s ease-in-out infinite;
-}
-
-/* The two background coins are the brand blue rather than gold, so the eye
-   sorts them from the bitcoin without having to read the glyphs. Three gold
-   discs of different sizes reads as one thing repeated. */
-.hero__coin--btc {
-  left: 40px;
-  bottom: 28px;
-  width: 128px;
-  height: 128px;
-  font-size: 62px;
-  opacity: 0.8;
-  transform: rotate(-14deg);
-  background:
-    radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.85), transparent 42%),
-    radial-gradient(circle at 66% 76%, rgba(138, 54, 9, 0.5), transparent 52%),
-    linear-gradient(148deg, var(--amber-300) 0%, var(--amber-500) 46%, var(--amber-700) 100%);
-  color: rgba(255, 255, 255, 0.92);
-  box-shadow:
-    inset 0 0 0 6px rgba(255, 255, 255, 0.22),
-    inset 0 -12px 22px rgba(138, 54, 9, 0.34),
-    0 14px 26px rgba(5, 44, 60, 0.16),
-    0 22px 52px rgba(249, 115, 22, 0.22);
-  text-shadow: 0 2px 6px rgba(138, 54, 9, 0.4);
-}
-
-.hero__coin--eth {
-  left: 178px;
-  bottom: 104px;
-  width: 76px;
-  height: 76px;
-  font-size: 38px;
-  opacity: 0.34;
-  animation-delay: -3s;
-  background:
-    radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.6), transparent 44%),
-    linear-gradient(148deg, var(--brand-400), var(--brand-700));
-  color: rgba(255, 255, 255, 0.9);
-  box-shadow: 0 10px 22px rgba(5, 44, 60, 0.16);
-}
-
-.hero__coin--fx {
-  left: 92px;
-  bottom: 178px;
-  width: 58px;
-  height: 58px;
-  font-size: 28px;
-  opacity: 0.28;
-  animation-delay: -6s;
-  background:
-    radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.6), transparent 44%),
-    linear-gradient(148deg, var(--brand-300), var(--brand-600));
-  color: rgba(255, 255, 255, 0.9);
-  box-shadow: 0 8px 18px rgba(5, 44, 60, 0.14);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hero__coin {
-    animation: none;
-  }
-}
-
-@media (max-width: 1080px) {
-  .hero__coin--btc {
-    width: 104px;
-    height: 104px;
-    font-size: 50px;
-    left: 30px;
-  }
-
-  .hero__coin--eth {
-    left: 148px;
-    bottom: 92px;
-    width: 64px;
-    height: 64px;
-    font-size: 32px;
-  }
-
-  .hero__coin--fx {
-    display: none;
-  }
-}
-
-/* Below 900px the hero is one column and the lower left is where the form
-   lands, so the group moves up behind the headline and fades further. */
-@media (max-width: 900px) {
-  .hero__coins {
-    opacity: 0.6;
-  }
-
-  .hero__coin--btc {
-    left: auto;
-    right: 20px;
-    bottom: auto;
-    top: 96px;
-    width: 84px;
-    height: 84px;
-    font-size: 40px;
-  }
-
-  .hero__coin--eth {
-    left: auto;
-    right: 112px;
-    bottom: auto;
-    top: 132px;
-    width: 52px;
-    height: 52px;
-    font-size: 26px;
-  }
-}
-
-@media (max-width: 640px) {
-  .hero__coins {
-    opacity: 0.45;
-  }
-
-  .hero__coin--btc {
-    width: 68px;
-    height: 68px;
-    font-size: 32px;
-    top: 84px;
-  }
-
-  .hero__coin--eth {
-    display: none;
-  }
-}
 
 /* =========================================================
    Payment marks: PayPal and Google Pay
@@ -5156,4 +4852,149 @@ html.js .reveal.is-in {
 .trust__card,
 .safety__item {
   height: 100%;
+}
+
+/* =========================================================
+   The footer columns fold on a narrow screen
+   =========================================================
+   Three equal tracks fill the row on a desktop, which is what was asked for.
+   On a phone they do not fit: at 320px the container leaves about 292px, so
+   three columns and two 32px gaps is roughly 97px per column, and "Terms &
+   Conditions" does not fit in 97px. A `minmax(0, 1fr)` track shrinks below its
+   content and the content spills out of it, which widened EVERY page on the
+   site by 25px at 320px - the responsive suite caught it on all eleven.
+
+   The original footer used a wrapping flex row and folded on its own. Turning
+   it into a fixed three track grid took that away, so the fold is put back
+   explicitly at the two widths where the columns stop fitting.
+   ========================================================= */
+
+@media (max-width: 900px) {
+  .site-footer__cols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 32px;
+  }
+}
+
+@media (max-width: 640px) {
+  .site-footer__cols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 24px;
+  }
+
+  .site-footer nav a {
+    /* The links wrap rather than push. "Terms & Conditions" on one line is
+       wider than half a phone, and a link that cannot wrap is a link that
+       widens the page. */
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 380px) {
+  .site-footer__cols {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+}
+
+/* =========================================================
+   THE HERO IS A BAND, AND YOU CAN SEE IT
+   =========================================================
+   The operator's note: the hero does not feel like a hero. Its background is
+   not prominent, so it reads as the top of a page rather than as a section with
+   an identity of its own.
+
+   That was true and it was a consequence of two earlier decisions made for
+   other reasons. The hero has carried a near-white field since the redesign,
+   and the two radial washes on it are at 100-level tints which are almost
+   invisible at full page width - they were there to stop the top of the page
+   looking flat, not to carry a colour.
+
+   What replaces them is a single diagonal field that runs from a real brand
+   tint at the top left, through the light canvas in the middle, into a real
+   warm tint at the bottom right. It is one gradient with four stops rather
+   than a stack of radials, so the colour is even across the band instead of
+   pooling in two corners.
+
+   The strength is chosen against the section BELOW it. The trust strip is white
+   and the section after that is the off white canvas, so the hero has to be
+   clearly not-white to read as a band at all. brand-100 (#d5ebf2) and amber-100
+   (#ffedd5) are the two tints that do that without any of the text on the
+   hero dropping below its contrast pairings - both are checked by
+   .arttmp/verify-a11y.mjs.
+
+   The bottom edge is a rule rather than a shadow, matching how every other
+   section boundary on the site is drawn.
+   ========================================================= */
+
+/* THE ANGLE IS 110 DEGREES, NOT 138, AND THE STOPS ARE POSITIONED AGAINST THE
+   TEXT. A diagonal that runs corner to corner puts the strongest tint in the
+   bottom left, which is where the lead paragraph sits - and the lead is --slate,
+   which measures 4.3:1 on brand-200 and fails AA. The gradient is therefore
+   mostly horizontal: solid brand-100 across the whole left half where every
+   line of body copy is, easing right into the warm tints that only ever sit
+   behind the white form card and the chips under it.
+   The exact figures are in the contrast note above. brand-100 is the strongest
+   brand tint --slate can sit on, at 5.4:1. */
+/* THE DISC IS A BACKGROUND LAYER, NOT A PSEUDO ELEMENT, and that is the second
+   time this site has learned it. A decorative ::before positioned with negative
+   offsets inside a section that clips its overflow still counts towards that
+   section's scrollWidth - so a 560px disc at `left: -180px` put its right edge
+   at 380px in a 375px viewport and the responsive suite reported the hero as
+   clipped on every phone. A background layer cannot overflow anything, and it
+   is one less stacking context to reason about.
+
+   The disc sits top left, which is the one part of the band with no body copy
+   in it: only the badge and the top of the headline, and the headline is
+   brand-900, the darkest thing on the page. An earlier version at 720px reached
+   the lead paragraph and took that text to 4.3:1, under AA. */
+.hero {
+  border-bottom: 0;
+  background:
+    radial-gradient(circle 300px at 110px 40px, rgba(116, 184, 205, 0.42), transparent 100%),
+    linear-gradient(
+      110deg,
+      var(--brand-100) 0%,
+      var(--brand-100) 40%,
+      var(--brand-50) 58%,
+      var(--amber-100) 82%,
+      var(--amber-200) 100%
+    );
+}
+
+/* =========================================================
+   The trust strip is a section of its own
+   =========================================================
+   It has been sitting directly under the hero as a tight strip with no
+   background of its own, which made it read as the tail of the hero rather
+   than as the first section of the page. The operator's note was that it is a
+   separate section and should look like one.
+
+   Three changes, and they are a set: it gets its own white ground, so it is a
+   band between the coloured hero above it and the off white canvas below it;
+   it gets the standard section padding instead of the tight variant; and it
+   gets the hairline the operator specified along its top edge, in the exact
+   value they gave.
+
+   The rule that removed that hairline is overridden here. It existed because
+   the hero used to end with a border of its own and the two drew a double line
+   in the same place; the hero's bottom border is switched off above, so there
+   is nothing left to double.
+   ========================================================= */
+
+.trust {
+  padding: 72px 0;
+  background: var(--surface);
+  border-top: 1px solid #0a253012;
+  border-bottom: 1px solid #0a253012;
+}
+
+.hero + .trust {
+  border-top: 1px solid #0a253012;
+}
+
+@media (max-width: 900px) {
+  .trust {
+    padding: 56px 0;
+  }
 }

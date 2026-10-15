@@ -8,28 +8,22 @@
 // from a document, one heading that slipped back to sentence case. None of
 // those break the build, and none of them are visible in a screenshot review.
 //
-// So they are asserted instead. This reads dist/, strips it to visible text,
+// So they are asserted instead. This reads out/, strips it to visible text,
 // and checks what is left against the rules.
 import { readFileSync } from 'node:fs'
+import { ALL_ROUTES, outputMap } from './routes.mjs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const DIST = path.join(ROOT, 'dist')
+const OUT = path.join(ROOT, 'out')
 
-const PAGES = [
-  'index.html',
-  'about/index.html',
-  'how-it-works/index.html',
-  'contact/index.html',
-  'faq/index.html',
-  'bitzonex-cylora-reviews/index.html',
-  'terms/index.html',
-  'privacy/index.html',
-  'risk-disclosure/index.html',
-  'thank-you/index.html',
-  '404.html',
-]
+// Every built page, read off the export rather than listed here. The hand
+// written list this replaces had the old `about/index.html` shape in it, and
+// when the export started writing `about.html` the suite did not report a
+// failure - it threw ENOENT on the first file and took the run down with it,
+// which is worse than a red check because the other nine suites never started.
+const PAGES = ALL_ROUTES.map((route) => outputMap()[route])
 
 let failures = 0
 function ok(label, cond, detail = '') {
@@ -114,7 +108,7 @@ const BANNED = [
 // implied by an absence.
 const ALLOWED_LOWER = new Set([])
 
-const read = (rel) => readFileSync(path.join(DIST, rel), 'utf8')
+const read = (rel) => readFileSync(path.join(OUT, rel), 'utf8')
 
 function main() {
   console.log('--- no dashes in the copy ---')

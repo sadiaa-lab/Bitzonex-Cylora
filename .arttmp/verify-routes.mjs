@@ -1,4 +1,4 @@
-// Route + hydration verification against the built dist/.
+// Route + hydration verification against the built out/.
 //
 // The point of the prerender is that the baked HTML and the client's first
 // render agree. When they do not, React 19 logs a hydration error and throws
@@ -11,7 +11,7 @@
 //   node .arttmp/verify-routes.mjs [baseUrl]
 import { spawn } from 'node:child_process'
 import { seo } from '../src/data/seo.js'
-import { ALL_ROUTES } from '../src/routes.js'
+import { ALL_ROUTES } from './routes.mjs'
 
 const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe'
 const PORT = 9343
@@ -142,7 +142,7 @@ async function main() {
       title: document.title,
       h1: document.querySelector('h1')?.textContent?.trim() ?? null,
       canonical: document.querySelector('link[rel="canonical"]')?.href ?? null,
-      rootChildren: document.getElementById('root')?.children.length ?? 0,
+      mainNodes: document.getElementById('main')?.querySelectorAll('section, article').length ?? 0,
       jsonLd: document.querySelectorAll('script[data-seo-jsonld]').length,
       hasFooter: Boolean(document.querySelector('footer')),
       navLinks: document.querySelectorAll('.site-nav a').length,
@@ -151,7 +151,19 @@ async function main() {
     console.log(`\n--- ${route.path} ---`)
     check(`${route.path}: title`, state.title === route.title, `got "${state.title}"`)
     if (route.h1) check(`${route.path}: h1`, state.h1 === route.h1, `got "${state.h1}"`)
-    check(`${route.path}: #root has markup`, state.rootChildren > 0, `children: ${state.rootChildren}`)
+    // MEASURED ON THE MAIN LANDMARK, not on a <div id="root">. Next renders the
+    // body itself and there is no #root to count children of, so the old check
+    // read zero on every page of a site that was rendering perfectly.
+    //
+    // The assertion itself is the important one and it is unchanged: a page
+    // whose main landmark is empty is a page that rendered nothing, and on a
+    // prerendered site that is the failure that turns a marketing page into a
+    // blank screen until JavaScript arrives.
+    check(
+      `${route.path}: the main landmark has markup`,
+      state.mainNodes > 0,
+      `nodes: ${state.mainNodes}`,
+    )
     check(`${route.path}: chrome is present`, state.hasFooter && state.navLinks === NAV_LINKS, `nav links: ${state.navLinks}`)
     check(
       `${route.path}: no hydration or console errors`,

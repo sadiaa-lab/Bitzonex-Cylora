@@ -1,3 +1,5 @@
+'use client'
+
 import { useEffect, useRef, useState } from 'react'
 import { formatNational, getPhoneFormat } from '../lib/phoneFormat.js'
 import {

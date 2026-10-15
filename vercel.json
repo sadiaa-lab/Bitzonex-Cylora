@@ -46,44 +46,49 @@
       "source": "/pricing",
       "destination": "/",
       "permanent": true
+    },
+    {
+      "source": "/reviews",
+      "destination": "/bitzonex-cylora-reviews",
+      "permanent": true
     }
   ],
   "rewrites": [
     {
       "source": "/about",
-      "destination": "/about/index.html"
+      "destination": "/about.html"
     },
     {
       "source": "/how-it-works",
-      "destination": "/how-it-works/index.html"
-    },
-    {
-      "source": "/bitzonex-cylora-reviews",
-      "destination": "/bitzonex-cylora-reviews/index.html"
+      "destination": "/how-it-works.html"
     },
     {
       "source": "/contact",
-      "destination": "/contact/index.html"
+      "destination": "/contact.html"
     },
     {
       "source": "/faq",
-      "destination": "/faq/index.html"
+      "destination": "/faq.html"
+    },
+    {
+      "source": "/bitzonex-cylora-reviews",
+      "destination": "/bitzonex-cylora-reviews.html"
     },
     {
       "source": "/terms",
-      "destination": "/terms/index.html"
+      "destination": "/terms.html"
     },
     {
       "source": "/privacy",
-      "destination": "/privacy/index.html"
+      "destination": "/privacy.html"
     },
     {
       "source": "/risk-disclosure",
-      "destination": "/risk-disclosure/index.html"
+      "destination": "/risk-disclosure.html"
     },
     {
       "source": "/thank-you",
-      "destination": "/thank-you/index.html"
+      "destination": "/thank-you.html"
     }
   ],
   "headers": [

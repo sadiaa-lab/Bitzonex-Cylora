@@ -19,21 +19,14 @@ import { ArrowRight, Check } from './icons.jsx'
 export default function Hero() {
   return (
     <section className="hero">
-      {/* Three coins, drawn in CSS rather than loaded, positioned inside the
-          hero's own bounds so nothing can overflow the viewport.
+      {/* The floating coins were here and came out on 2026-10-15 at the
+          operator's request. Three discs behind the copy did not make the
+          section read as a hero; the background colour did not either, and that
+          is what was fixed instead. See .hero in src/index.css for the field
+          the section now sits on.
 
-          Bitcoin is the one that reads as a subject. Ethereum and the currency
-          pair behind it are background: smaller, further back, and faded to
-          under half opacity so they register as texture rather than as three
-          things competing with the headline.
-
-          Decorative, so the whole group is hidden from assistive tech and takes
-          no pointer events. See .hero__coins in src/index.css. */}
-      <div className="hero__coins" aria-hidden="true">
-        <span className="hero__coin hero__coin--btc">₿</span>
-        <span className="hero__coin hero__coin--eth">Ξ</span>
-        <span className="hero__coin hero__coin--fx">$</span>
-      </div>
+          The section is a band again, with a colour field strong enough to
+          separate it from the white sections below it. */}
 
       <div className="container hero__grid">
         <div className="hero__copy">

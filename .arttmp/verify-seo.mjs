@@ -2,7 +2,7 @@
 //
 //   node .arttmp/verify-seo.mjs
 //
-// Reads dist/ directly rather than a running server: this is about what a
+// Reads out/ directly rather than a running server: this is about what a
 // crawler is served, and a crawler sees the file, not a rendered page.
 //
 // Covers the things that are cheap to get wrong and expensive to notice:
@@ -12,17 +12,18 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { ALL_ROUTES } from '../src/routes.js'
+import { ALL_ROUTES, outputMap } from './routes.mjs'
+import { seo } from '../src/data/seo.js'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const DIST = path.join(ROOT, 'dist')
+const OUT = path.join(ROOT, 'out')
 
 // Derived from the route list the site is built from. A hand written copy of
 // this list was how the twenty content pages ended up outside the SEO audit:
 // the suite passed, and it was checking nine pages out of twenty two.
 const PAGES = ALL_ROUTES.map((route) => ({
   route: route === 'home' ? '/' : `/${route}`,
-  file: route === 'home' ? 'index.html' : route === '404' ? '404.html' : `${route}/index.html`,
+  file: outputMap()[route],
   expectIndex: route !== 'thank-you' && route !== '404',
 }))
 
@@ -32,7 +33,7 @@ function ok(label, cond, detail = '') {
   console.log(`${cond ? 'PASS' : 'FAIL'}  ${label}${cond || !detail ? '' : `\n      ${detail}`}`)
 }
 
-const read = (file) => readFileSync(path.join(DIST, file), 'utf8')
+const read = (file) => readFileSync(path.join(OUT, file), 'utf8')
 const text = (html, re) => html.match(re)?.[1]?.trim() ?? null
 
 // Google truncates around these. Being under is not a ranking factor, but
@@ -164,14 +165,23 @@ function main() {
 
   // ---------------------------------------------------------------- sitemap
   console.log('\n--- sitemap.xml ---')
-  const sitemap = readFileSync(path.join(DIST, 'sitemap.xml'), 'utf8')
+  const sitemap = readFileSync(path.join(OUT, 'sitemap.xml'), 'utf8')
   const urls = [...sitemap.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1])
   const indexable = PAGES.filter((p) => p.expectIndex).map((p) => p.route)
 
   ok(`lists ${urls.length} URLs`, urls.length > 0)
   for (const route of indexable) {
-    const expected = `https://bitzonexcylora-au.com${route}`
-    ok(`sitemap lists ${route}`, urls.includes(expected), expected)
+    // Compared against the canonical in src/data/seo.js rather than rebuilt by
+    // concatenating the origin and the path. Those two agree on every route but
+    // one, and the one is the homepage: seo.js and the sitemap both say
+    // `https://bitzonexcylora-au.com` with no trailing slash, and rebuilding the
+    // string produced `.../` and reported a mismatch against the sitemap the
+    // check was reading. Comparing to the source of truth cannot do that, and it
+    // is the stronger assertion anyway - the sitemap and the canonical are
+    // supposed to be the same string, and this is where that is held.
+    const key = route === '/' ? 'home' : route.slice(1)
+    const expected = seo[key].canonical
+    ok(`sitemap lists ${route} at its canonical`, urls.includes(expected), expected)
   }
   ok('sitemap excludes /thank-you', !urls.some((u) => u.includes('thank-you')))
   ok('sitemap excludes the 404', !urls.some((u) => u.includes('404')))
@@ -179,7 +189,7 @@ function main() {
 
   // -------------------------------------------------------------- robots.txt
   console.log('\n--- robots.txt ---')
-  const robots = readFileSync(path.join(DIST, 'robots.txt'), 'utf8')
+  const robots = readFileSync(path.join(OUT, 'robots.txt'), 'utf8')
   ok('allows crawling', /Allow: \//.test(robots))
   ok('points at the sitemap', /Sitemap: https:\/\/bitzonexcylora-au\.com\/sitemap\.xml/.test(robots))
   // A Disallow on /thank-you would stop crawlers fetching it, so they would

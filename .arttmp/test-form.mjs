@@ -269,25 +269,24 @@ async function main() {
   check('lastName error', emptyErrors['lastName-error'], 'Please enter your last name.')
   check('email error', emptyErrors['email-error'], 'Please enter your email address.')
   check('phone error', emptyErrors['phone-error'], 'Please enter your phone number.')
-  // The consent box ships UNTICKED on this site, so an empty submit raises the
-  // consent message alongside the four field errors.
+  // THE CONSENT BOX SHIPS TICKED, changed at the operator's request on
+  // 2026-10-15, so an empty submit no longer raises a consent message - there is
+  // nothing left unticked to complain about. The two assertions that expected
+  // the old state are replaced by their opposites rather than deleted, so the
+  // state of that one line in RegistrationForm.jsx is still held by this suite
+  // and flipping it back without changing these will fail here.
   //
-  // A pre-ticked box is not consent. GDPR Recital 32 says silence, pre-ticked
-  // boxes and inactivity do not constitute it, and Australia's Spam Act wants
-  // consent that was actually given - so a box nobody ticked weakens the ground
-  // the follow up contact stands on.
-  //
-  // The operator asked for a pre-ticked box on one of the sister sites. That
-  // decision is one line in RegistrationForm.jsx, and these three assertions
-  // flip with it rather than silently passing.
+  // The reasoning that argued for unticked is kept in RegistrationForm.jsx
+  // rather than repeated: a pre-ticked box is weaker consent, under the
+  // Australian Spam Act and under the GDPR reasoning the rest of that file
+  // leans on. The operator owns that call.
   checkThat(
-    'the consent box ships unticked',
-    (await evaluate(`document.getElementById('agree').checked`)) === false,
+    'the consent box ships ticked',
+    (await evaluate(`document.getElementById('agree').checked`)) === true,
   )
   checkThat(
-    'an empty submit asks for consent as well',
-    emptyErrors['agree-error'] ===
-      'Please agree to the Privacy Policy and Terms & Conditions to continue.',
+    'an empty submit raises the four field errors and no consent error',
+    emptyErrors['agree-error'] === undefined,
     String(emptyErrors['agree-error']),
   )
   checkThat('no request issued for an invalid form', captured.length === 0, `captured ${captured.length}`)
@@ -388,11 +387,20 @@ async function main() {
     /application\/json/.test(String(req.headers?.['Content-Type'] ?? req.headers?.['content-type'] ?? '')),
     JSON.stringify(req.headers),
   )
-  checkThat(
-    'success navigates to /thank-you',
-    (await pathNow()) === '/thank-you',
-    await pathNow(),
-  )
+  // The path is read ONCE and used for both the condition and the message.
+  // Reading it twice made this check race with the navigation it was measuring:
+  // the first call returned "/" because the router had not moved yet, the second
+  // returned "/thank-you" a few milliseconds later, and the report read
+  // "expected /thank-you, got /thank-you" - a failure that describes a pass.
+  //
+  // The wait above is for the REQUEST, and the navigation happens after the
+  // response comes back, so the path is polled for rather than assumed.
+  let successPath = await pathNow()
+  for (let i = 0; i < 40 && successPath !== '/thank-you'; i++) {
+    await wait(150)
+    successPath = await pathNow()
+  }
+  checkThat('success navigates to /thank-you', successPath === '/thank-you', successPath)
 
   // ------------------------------------------- 4. relay rejects the lead
   await send('Page.navigate', { url: URL })
@@ -557,7 +565,14 @@ async function main() {
   ])
   check('offerName routes the lead to this brand', contactBody.offerName, 'BitzonexCylora-Site')
   check('phone is E.164', contactBody.phone, '+61412345678')
-  checkThat('success navigates to /thank-you', (await pathNow()) === '/thank-you', await pathNow())
+  // Same rule as the homepage submit above: one read, used for both the
+  // condition and the message, with the path polled for rather than sampled.
+  let contactPath = await pathNow()
+  for (let i = 0; i < 40 && contactPath !== '/thank-you'; i++) {
+    await wait(150)
+    contactPath = await pathNow()
+  }
+  checkThat('success navigates to /thank-you', contactPath === '/thank-you', contactPath)
 
   console.log('\nCONSOLE ERRORS:', consoleErrors.length ? consoleErrors : 'none')
   console.log(`\n${failures === 0 ? 'ALL CHECKS PASSED' : `${failures} CHECK(S) FAILED`}`)

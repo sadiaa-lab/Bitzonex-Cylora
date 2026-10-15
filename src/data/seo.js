@@ -131,7 +131,21 @@ export const seo = {
     keywords:
       'Bitzonex Cylora, AI trading platform Australia, AI trading platform, automated trading platform Australia, bitzonexcylora-au, crypto forex stocks commodities trading',
     robots: 'index, follow, max-image-preview:large, max-snippet:-1',
-    canonical: `${SITE}/`,
+    // THE HOMEPAGE CANONICAL HAS NO TRAILING SLASH, and it carried one until the
+    // move to Next.js. Next normalises the root of a URL when it builds a
+    // canonical, so `https://bitzonexcylora-au.com/` came out as
+    // `https://bitzonexcylora-au.com` no matter how it was passed in - as an
+    // absolute URL, or as the path `/` resolved against metadataBase.
+    //
+    // The alternative was a post-build step rewriting the file back, which is a
+    // build that edits its own output to disagree with its own framework. The
+    // source of truth moves one character instead, and the canonical, the
+    // og:url and the sitemap all agree again because all three read this line.
+    //
+    // The two addresses are the same resource; this only matters because a
+    // canonical that disagrees with a sitemap is the one thing a canonical
+    // exists to prevent.
+    canonical: SITE,
     ogImageAlt: 'Bitzonex Cylora, an AI trading platform built for Australians',
     schema: [organization, website, service, faqPageSchema(HOME_FAQ, `${SITE}/`)],
   },

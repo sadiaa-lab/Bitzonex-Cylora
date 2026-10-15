@@ -1,6 +1,9 @@
+'use client'
+
 import { useEffect, useState } from 'react'
 import { BRAND, NAV } from '../data/site.js'
 import Logo from './Logo.jsx'
+import { usePathname } from 'next/navigation'
 import { Close, Menu } from './icons.jsx'
 
 /**
@@ -11,7 +14,16 @@ import { Close, Menu } from './icons.jsx'
  * preview free of fragments, and it lets App.jsx send a visitor home first when
  * they click one from /about or /faq, where the section does not exist.
  */
-export default function Header({ route }) {
+export default function Header() {
+  // The active route comes from the pathname rather than a prop. Under Vite the
+  // route was a piece of state that App.jsx held and passed down, because the
+  // router was this site's own; Next owns it now, and usePathname reads it.
+  //
+  // The trailing slash is trimmed because the export is configured with
+  // trailingSlash: true, so the pathname for the About page arrives as
+  // "/about/" and an exact comparison against "/about" would mark nothing as
+  // current on any page but the homepage.
+  const pathname = (usePathname() || '/').replace(/\/+$/, '') || '/'
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
 
@@ -47,9 +59,9 @@ export default function Header({ route }) {
 
   // A route change is a navigation. Leaving the panel open over the new page
   // would be a menu nobody asked for.
-  useEffect(() => setOpen(false), [route])
+  useEffect(() => setOpen(false), [pathname])
 
-  const isActive = (item) => item.href === '/' ? route === 'home' : item.href === `/${route}`
+  const isActive = (item) => (item.href === '/' ? pathname === '/' : item.href === pathname)
 
   return (
     <header className={`site-header${scrolled ? ' is-scrolled' : ''}`}>
