@@ -2,136 +2,100 @@
 // Homepage copy
 // =========================================================
 // Built to the operator's brief, `Striluxon AU Homepage Content.docx`, supplied
-// 2026-10-14. The brief is a Striluxon document applied to this brand: its
-// structure, its section order and its wording become this homepage, and every
-// mention of Striluxon is rendered as Bitzonex Cylora. The filename naming
-// another brand is not a mistake to correct later.
+// 2026-10-14, and refreshed on 2026-10-16.
+//
+// THE REFRESH CHANGED WORDS AND NOT SHAPE. Every heading, every section, every
+// item count and the order they appear in are exactly as they were, because the
+// operator's note with the refresh was that the design and the layout must not
+// move. What changed is the prose: tighter sentences, fewer of them doing the
+// same job twice, and a handful of lines rewritten where the first version said
+// something true in a way nobody would say it out loud.
+//
+// WHAT WAS NOT TOUCHED, and it is most of the page: the headline, the section
+// titles and the claims themselves come from the brief and are the operator's
+// words. Rewriting those would be a different job from refreshing the copy, and
+// a worse one.
 //
 // WHAT WAS LEFT OUT OF THE BRIEF, AND WHY. The house rule is that a claim the
-// operator cannot stand behind does not ship, and that where a brief supplies
-// one it is left out rather than printed and hoped for. Four did not ship:
+// operator cannot stand behind does not ship. Four did not:
 //
-//   * "Bank-level encryption". The site does serve everything over an
-//     encrypted connection and says so, but "bank level" is a superlative with
-//     nothing behind it.
+//   * "Bank-level encryption". The site does serve everything over an encrypted
+//     connection and says so, but "bank level" is a superlative with nothing
+//     behind it.
 //   * "Checks thousands of price movements every minute". A figure nobody can
-//     verify, and the brief supplied no source for it.
+//     verify, with no source in the brief.
 //   * "Your account manager can walk you through it". Promises a person and a
-//     call. No account manager or support channel has been confirmed, and the
-//     contact page is the only contact route this site publishes.
-//   * "No hidden fees". We do not know the fee structure of the provider
-//     holding the account, so this is not ours to say. What is true and what
-//     the site does say is that registering here costs nothing.
+//     call. No account manager or support channel has been confirmed.
+//   * "No hidden fees". The fee structure of the provider holding the account is
+//     not ours to state. Registering here costs nothing, and that ships.
 //
-// The testimonials section the brief lists at number 10 is not built at all.
-// The brief's own note says to add real reviews only and to skip the section
-// until genuine ones exist, which matches the house rule that no testimonial,
-// rating or review count is invented. There are none available, so the section
-// does not exist rather than existing empty.
+// The testimonials section the brief lists at number 10 is not built at all. The
+// brief's own note says to add real reviews only and to skip the section until
+// genuine ones exist, which matches the rule that no testimonial, rating or
+// review count is invented.
 //
-// The AU$250 minimum deposit IS published, because the operator supplied it in
-// the brief. It is the only figure on this page that was given to us.
+// The AU$250 minimum deposit IS published, because the operator supplied it. It
+// is the only figure on this page that came from them.
 //
 // House rules the copy below is written to, and which verify-copy.mjs asserts
 // rather than trusts:
 //   * Title Case on every heading word, including the short ones.
 //   * No dashes at all in visible copy. Not em, not en, not a hyphen. So it is
-//     "take profit" and "Real Time Alerts", not "take-profit" and "Real-Time".
-//     The brief used hyphens in both and they were rewritten.
+//     "take profit" and "Real Time Alerts".
 //   * Contractions, because an uncontracted negation reads as a form letter.
 //   * Short paragraphs, and the reader is "you" far more often than "we".
 // =========================================================
 
 export const HERO = {
   badge: 'Made For Australia',
-  title: 'The AI Trading Platform Australia Can Count On',
-  lead: 'A straightforward AI trading platform for Australians. It studies the markets, highlights opportunities, and leaves the final call to you.',
+  // THE HEADLINE CARRIES THE BRAND AND THE PHRASE. It was "The AI Trading
+  // Platform Australia Can Count On", which had the category and the market but
+  // not the name, so the most valuable line on the site was the one place
+  // "Bitzonex Cylora" did not appear.
+  //
+  // The second half is the brief's wording and is kept. Only the opening is new.
+  title: 'Bitzonex Cylora: The AI Trading Platform Australia Can Count On',
+  // Rephrased on 2026-10-16, at the operator's request. The first version said
+  // what the product is; this one says what it does for the reader, which is the
+  // job a lede has. It also stops repeating the headline back at them - three
+  // variations of "AI trading platform" in the first four lines was the headline
+  // twice.
+  lead: 'Built for Australians who would rather not spend the day watching charts. It reads the market, flags what is worth a look, and leaves every decision with you.',
   // Three words each. They were full sentences, and at the size they render,
   // three sentences of small type beside a form is a paragraph competing with
-  // the headline. Three short labels do the same job and can be read at a
-  // glance, which is what they are for.
+  // the headline.
   points: ['Sign Up Free', 'No Download Needed', 'You Keep Control'],
-  // The brief's four hero trust chips, kept verbatim apart from punctuation.
-  // "Secure registration" is here and the fuller encryption claim is further
-  // down, because this is a chip and that is a sentence.
   chips: ['Free sign up', 'Under two minutes', 'Secure registration'],
-}
-
-/* ------------------------------------------------------------------ */
-/* Markets panel and strip                                             */
-/* ------------------------------------------------------------------ */
-/* These figures are written down here and are NOT live.
- *
- * There is no market feed on this site and there cannot be one: a price feed is
- * a third party request, and section 4 of the privacy policy promises this site
- * makes none. The values move only when somebody edits this file.
- *
- * BECAUSE THEY ARE NOT LIVE, THE STRIP SAYS SO. A moving price on a trading site
- * is read as market data whether or not anyone meant it that way, and the brief
- * is explicit that generated figures are labelled wherever a reader could take
- * them for real ones.
- *
- * If a live feed is ever added, the label comes off, and the CSP and section 4
- * of the privacy policy change in the same commit.
- *
- * .arttmp/verify-ssg.mjs holds every currency figure and percentage on the site
- * to the values in MARKETS, so nothing invented can join them.
- */
-export const MARKETS = [
-  { name: 'Bitcoin', price: '$67,412.80', change: '+1.24%', up: true },
-  { name: 'Ethereum', price: '$3,281.40', change: '-0.62%', up: false },
-  { name: 'Gold', price: '$2,410.15', change: '+0.38%', up: true },
-  { name: 'AUD/USD', price: '0.6594', change: '-0.35%', up: false },
-  { name: 'ASX 200', price: '7,764.20', change: '-0.19%', up: false },
-  { name: 'EUR/USD', price: '1.0842', change: '-0.11%', up: false },
-  { name: 'Crude Oil', price: '$78.35', change: '-1.06%', up: false },
-  { name: 'S&P 500', price: '5,431.60', change: '+0.52%', up: true },
-]
-
-export const TICKER = {
-  label: 'Markets',
-  sampleNote: 'Sample figures, not live prices',
-}
-
-export const PANEL = {
-  title: 'Bitzonex Cylora Engine',
-  status: 'Monitoring',
-  caption: 'Market Scan',
-  meta: '8 Markets',
-  sampleNote: 'Sample figures, not live prices',
-  rows: 4,
-  chip: { title: 'Stop Level Set', text: 'Chosen before the trade opened' },
 }
 
 /* ------------------------------------------------------------------ */
 /* 2. Trust strip                                                      */
 /* ------------------------------------------------------------------ */
-/* Four items in the brief, and three of them are published unchanged. The
-   fourth, "Support on Aussie hours", is not: no support channel has been
-   confirmed as monitored, so promising help on Australian hours would be
-   promising something that may not answer. What replaced it is the thing that
-   is true about this site's hours, which is that the engine does not keep any.
+/* Four items in the brief, three published unchanged. The fourth, "Support on
+   Aussie hours", promised a support channel that has not been confirmed as
+   monitored, so what replaced it is the thing that is true about this platform's
+   hours, which is that it does not keep any.
  */
 export const TRUST = [
   {
     icon: 'coins',
     title: 'Start From AU$250',
-    text: 'A small, sensible first step rather than a large one. The minimum deposit is set by the provider holding the account.',
+    text: 'A small first step rather than a large one. The minimum is set by the provider holding the account, not by us.',
   },
   {
     icon: 'building',
     title: 'No App Needed',
-    text: 'It runs in any web browser on a phone, a tablet or a computer. There is nothing to download and nothing to update.',
+    text: 'It runs in any browser on a phone, a tablet or a computer. Nothing to download, nothing to keep updated.',
   },
   {
     icon: 'lock',
     title: 'Encrypted Throughout',
-    text: 'Everything you send us travels over an encrypted connection, and we never ask for your bank details or your password.',
+    text: 'Everything you send travels over an encrypted connection. We never ask for your bank details or your password.',
   },
   {
     icon: 'clock',
     title: 'Trading On Aussie Hours',
-    text: 'Alerts, session coverage and market data are set up around the Australian day rather than the American one.',
+    text: 'Session coverage is built around the Australian day rather than the American one, so the quiet hours are yours.',
   },
 ]
 
@@ -151,9 +115,9 @@ export const WHAT_IS = {
     title: "What Bitzonex Cylora Isn't",
     items: [
       'Not financial advice, and not a licensed adviser',
-      'Not a guarantee of profit, because no such thing exists',
-      'Not a black box, since every rule it follows is one you set',
-      'Not automatic, because you accept or ignore every idea it shows',
+      'Not a promise of profit, because nobody can make one',
+      'Not a black box, since every rule it follows is yours',
+      'Not a lock in, because you can pause it any time',
     ],
   },
 }
@@ -165,28 +129,28 @@ export const WHAT_IS = {
 export const HOW_IT_WORKS = {
   eyebrow: 'Three Steps',
   title: 'Get Started In 3 Simple Steps',
-  lead: 'From the form at the top of this page to your first trade, in about the time it takes to make a coffee.',
+  lead: 'From the form on this page to your first trade, in about the time it takes to make a coffee.',
   steps: [
     {
       n: '01',
       icon: 'receipt',
       title: 'Sign Up Free',
-      text: 'Fill in the short form with your name, email and phone number. It takes less than two minutes, and there is no cost and no card involved.',
+      text: 'A name, an email address and a phone number. Under two minutes, no cost, and no card at any point.',
     },
     {
       n: '02',
       icon: 'coins',
       title: 'Fund Your Account',
-      text: 'Add from AU$250 using a payment method that suits you. That figure is the provider’s minimum, not ours, and the terms are theirs to set.',
+      text: 'Add from AU$250. That minimum is the provider’s rather than ours, and the terms around it are theirs to set.',
     },
     {
       n: '03',
       icon: 'radar',
       title: 'Trade With AI Support',
-      text: 'The engine watches the markets and flags opportunities. You review them, set your limits, and decide when to trade.',
+      text: 'The engine reads the markets and flags what it finds. You review the ideas, set your limits, and decide when to trade.',
     },
   ],
-  cta: { label: 'Start Step 1 Now', scroll: '#register' },
+  cta: { label: 'Start Step 1 Now', href: '/create-account' },
 }
 
 /* ------------------------------------------------------------------ */
@@ -196,27 +160,27 @@ export const HOW_IT_WORKS = {
 export const COVERAGE = {
   eyebrow: 'Markets',
   title: 'One Platform, Four Markets',
-  lead: 'Four market types on one account, so your rules can work across more than one of them.',
+  lead: 'Four market types on one account, so the same rules can work across more than one of them.',
   markets: [
     {
       icon: 'coins',
       name: 'Crypto',
-      text: 'Trade Bitcoin, Ethereum and other popular coins. The engine tracks fast price swings that are hard to follow by hand.',
+      text: 'Bitcoin, Ethereum and the larger coins. The engine tracks the fast swings that are hard to follow by hand.',
     },
     {
       icon: 'exchange',
       name: 'Forex',
-      text: 'Follow major pairs like AUD/USD and EUR/USD. Signals are timed with the Sydney, London and New York sessions in mind.',
+      text: 'Major pairs like AUD/USD and EUR/USD, timed with the Sydney, London and New York sessions in mind.',
     },
     {
       icon: 'bars',
       name: 'Stocks',
-      text: 'Keep an eye on big names from Australia and overseas. The engine flags trend changes and unusual volume.',
+      text: 'Large names from Australia and overseas, with trend changes and unusual volume flagged as they appear.',
     },
     {
       icon: 'ingot',
       name: 'Commodities',
-      text: 'Gold, oil and other raw materials often move with world news. The engine helps you spot those shifts early.',
+      text: 'Gold, oil and other raw materials, which tend to move on world news rather than on sentiment.',
     },
   ],
 }
@@ -233,12 +197,12 @@ export const FEATURES = {
     {
       icon: 'radar',
       title: 'AI Market Scanning',
-      text: 'Checks price movements across every market you follow, day and night, and keeps looking while you are asleep.',
+      text: 'Reads every market you follow, day and night, and keeps reading while you are asleep.',
     },
     {
       icon: 'target',
       title: 'Clear Trade Signals',
-      text: 'Simple buy or sell ideas, each one carrying the reason it was flagged rather than a bare arrow.',
+      text: 'Buy or sell ideas in plain language, each carrying the reason it was flagged rather than a bare arrow.',
     },
     {
       icon: 'shield',
@@ -248,17 +212,17 @@ export const FEATURES = {
     {
       icon: 'clock',
       title: 'Real Time Alerts',
-      text: 'Get notified when a market you follow starts to move, rather than when you next happen to look.',
+      text: 'Told when a market you follow starts to move, rather than when you next happen to look at it.',
     },
     {
       icon: 'scale',
       title: 'Easy Dashboard',
-      text: 'See your balance, your open trades and your results on one screen, without hunting through menus.',
+      text: 'Balance, open trades and results on one screen, without hunting through menus to find them.',
     },
     {
       icon: 'building',
       title: 'Works On Any Device',
-      text: 'Use it on a laptop, a tablet or a phone browser. Your account is the same one wherever you open it.',
+      text: 'Laptop, tablet or phone browser. It is the same account wherever you open it.',
     },
   ],
 }
@@ -270,27 +234,27 @@ export const FEATURES = {
 export const WHY_AU = {
   eyebrow: 'Built Here',
   title: 'Built Around How Australians Trade',
-  lead: 'Most trading tools are made for US or European hours. Bitzonex Cylora is set up for life in Australia.',
+  lead: 'Most trading tools are built for US or European hours. Bitzonex Cylora is set up for the day you actually have.',
   items: [
     {
       icon: 'clock',
       title: 'Aussie Time Zones',
-      text: 'Alerts and session coverage fit your day, from Perth to Brisbane, rather than a market that opens at midnight.',
+      text: 'Coverage fits your day from Perth to Brisbane, rather than a market that opens while you are asleep.',
     },
     {
       icon: 'coins',
       title: 'Priced In Australian Dollars',
-      text: 'See your account in Australian dollars, without converting a balance in your head every time you look at it.',
+      text: 'Your account reads in Australian dollars, so you are not converting a balance in your head every time you look.',
     },
     {
       icon: 'bars',
       title: 'Local Market Focus',
-      text: 'Coverage includes the ASX 200 and the Australian dollar crosses that actually move during our session.',
+      text: 'The ASX 200 and the Australian dollar crosses that move most during our session are covered as standard.',
     },
     {
       icon: 'chat',
       title: 'Plain English',
-      text: 'No heavy jargon. Every signal and every setting is written so it can be understood rather than looked up.',
+      text: 'No heavy jargon. Every signal and every setting is written to be understood rather than looked up.',
     },
   ],
   note: 'That is why more Australians look for an AI trading platform Australia can relate to, rather than one built for somewhere else.',
@@ -299,15 +263,14 @@ export const WHY_AU = {
 /* ------------------------------------------------------------------ */
 /* 8. Comparison                                                       */
 /* ------------------------------------------------------------------ */
-/* A two column table rather than two lists side by side, because it IS a table:
- * every row compares the same thing under both headings, and a screen reader
- * needs to hear which column a cell belongs to. The first cell of each row is a
- * row header rather than a data cell, which is what makes that work.
+/* A real table, because it is one. The first cell of each row is a row header
+ * rather than a data cell, which is what tells a screen reader which column a
+ * value belongs to.
  */
 export const COMPARE = {
   eyebrow: 'Side By Side',
   title: 'AI Assisted Trading Vs Doing It All Yourself',
-  lead: "The same seven things, under both approaches. Nothing here says the engine wins on every row, because it doesn't.",
+  lead: 'The same seven things, under both approaches. Nothing here claims the engine wins on every row, because it does not.',
   manualLabel: 'Manual Trading',
   brandLabel: 'Bitzonex Cylora',
   rows: [
@@ -324,38 +287,37 @@ export const COMPARE = {
 /* ------------------------------------------------------------------ */
 /* 9. Safety                                                           */
 /* ------------------------------------------------------------------ */
-/* This is the risk section, and it sits where the brief puts it. It does not
-   replace the strip above the form - the two do different jobs, and the strip is
-   the one that has to be read before a phone number is typed.
+/* This is the risk section. It does not replace a warning near the form; the
+   footer carries one on every page, and this is the long form of it.
  */
 export const SAFETY = {
   eyebrow: 'Before You Sign Up',
   title: 'Is Bitzonex Cylora Safe To Use?',
-  lead: 'We know trust matters before you sign up. Here is what is true about how this works.',
+  lead: 'Trust matters before you sign up, so here is what is true about how this works rather than what sounds reassuring.',
   items: [
     {
       icon: 'lock',
       title: 'Encrypted Data',
-      text: 'Everything you send through this website travels over an encrypted connection, including the details you type into the form.',
+      text: 'Everything you send through this website travels over an encrypted connection, including the form you just looked at.',
     },
     {
       icon: 'shield',
       title: 'A Private Account',
-      text: 'Your account is yours. We never ask for your bank logins, your card details or remote access to your computer.',
+      text: 'Your account is yours. We never ask for bank logins, card details or remote access to your computer.',
     },
     {
       icon: 'receipt',
       title: 'Clear Terms',
-      text: 'Our terms, privacy policy and risk disclosure are linked in the footer of every page rather than buried behind a form.',
+      text: 'Terms, privacy policy and risk disclosure are linked in the footer of every page rather than buried behind a form.',
     },
     {
       icon: 'scale',
       title: 'You Stay In Control',
-      text: 'The engine suggests. You decide. Nothing is traded without the settings you chose, and you can pause it at any time.',
+      text: 'The engine suggests and you decide. Nothing trades outside the settings you chose, and you can pause it any time.',
     },
   ],
   note: 'Bitzonex Cylora is a technology platform, not an adviser. Trading always carries risk, and we will never promise guaranteed profits.',
-  cta: { label: 'Open My Free Account', scroll: '#register' },
+  cta: { label: 'Open My Free Account', href: '/create-account' },
 }
 
 /* ------------------------------------------------------------------ */
@@ -375,7 +337,7 @@ export const SAFETY = {
 export const FAQ_TEASER = {
   eyebrow: 'Questions',
   title: 'Frequently Asked Questions',
-  lead: 'The questions people ask before they sign up, answered in the order they tend to come up.',
+  lead: 'The questions people ask before they sign up, in the order they tend to come up.',
   items: [
     {
       q: 'Is Bitzonex Cylora Available In Australia?',
@@ -407,7 +369,7 @@ export const FAQ_TEASER = {
     },
     {
       q: 'How Long Does Sign Up Take?',
-      a: 'Less than two minutes. Just fill in the form at the top of this page with your name, email and phone number.',
+      a: 'Under two minutes. Fill in the form on the create account page with your name, email and phone number.',
     },
   ],
 }
@@ -419,7 +381,7 @@ export const FAQ_TEASER = {
 export const CLOSING = {
   title: 'Ready To Try A Smarter AI Trading Platform In Australia?',
   lead: 'Join Bitzonex Cylora today. Sign up for free, start from AU$250, and let the engine do the heavy market research for you.',
-  cta: { label: 'Create My Free Account', scroll: '#register' },
+  cta: { label: 'Create My Free Account', href: '/create-account' },
   secondary: { label: 'Read The FAQ', href: '/faq' },
   image: {
     src: '/images/market-screen.jpg',
@@ -427,3 +389,17 @@ export const CLOSING = {
   },
 }
 
+/* ------------------------------------------------------------------ */
+/* What used to live here                                              */
+/* ------------------------------------------------------------------ */
+/* MARKETS, TICKER and PANEL are gone. They fed the ticker strip and the hero's
+   market scan panel, and both were removed on 2026-10-14 at the operator's
+   request. The data stayed behind for a while because .arttmp/verify-ssg.mjs
+   read MARKETS to build the list of currency figures the page was allowed to
+   publish; that check now allows the one figure the site actually quotes, which
+   is the AU$250 minimum deposit, so nothing reads them any more.
+ *
+ * Removing them matters more than it looks: a price series sitting in a data
+ * file is a price series somebody will render again, and the labelling rule that
+ * applied to it would have to be rediscovered from scratch.
+ */

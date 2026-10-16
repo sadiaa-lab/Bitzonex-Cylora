@@ -32,6 +32,21 @@ const nextConfig = {
   // resize on demand - and this site does not use it. Every photograph is a plain
   // <img> pointing at a file the image script already sized.
   images: { unoptimized: true },
+
+  // THE STYLESHEET IS INLINED INTO EVERY PAGE, which is what the Vite build did
+  // and what Next stopped doing when the site moved. Lighthouse flagged the
+  // 12 KiB linked stylesheet as a render-blocking request costing about 150ms,
+  // because the browser has to fetch it before it can paint anything.
+  //
+  // Inlining trades that for bytes: the CSS is repeated in each of the twelve
+  // prerendered documents instead of being fetched once and cached. On a site
+  // this size, where a visitor typically reads one page, the request is the
+  // worse half of the trade. On a site with hundreds of pages it would not be.
+  //
+  // It is still experimental in Next, which is why the audit asserts the CSS
+  // actually shipped rather than trusting this flag - see the stylesheet checks
+  // in .arttmp/verify-ssg.mjs, which now read the inlined block.
+  experimental: { inlineCss: true },
 }
 
 export default nextConfig

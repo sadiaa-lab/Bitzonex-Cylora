@@ -1,5 +1,6 @@
 import { CLOSING } from '../data/home.js'
 import { ArrowRight } from './icons.jsx'
+import Photo from './Photo.jsx'
 
 /**
  * The closing band, on the homepage and on the two pages that end with one.
@@ -30,7 +31,15 @@ export default function ClosingCta({
           <p>{lead}</p>
 
           <div className="closing__actions">
-            <a className="btn btn--primary btn--lg" href="/" data-scroll={action.scroll}>
+            {/* The action is either a section link (a scroll target, which goes
+                home first) or an ordinary href. Both shapes are accepted because
+                most pages scroll to the form in the hero while the create
+                account page sends people to the contact page instead. */}
+            <a
+              className="btn btn--primary btn--lg"
+              href={action.scroll ? '/' : action.href}
+              {...(action.scroll ? { 'data-scroll': action.scroll } : {})}
+            >
               {action.label}
               <ArrowRight size={18} />
             </a>
@@ -41,14 +50,7 @@ export default function ClosingCta({
         </div>
 
         <div className="closing__figure reveal">
-          <img
-            src={CLOSING.image.src}
-            alt={CLOSING.image.alt}
-            width="1200"
-            height="750"
-            loading="lazy"
-            decoding="async"
-          />
+          <Photo src={CLOSING.image.src} alt={CLOSING.image.alt} width="1200" height="750" />
         </div>
       </div>
     </section>

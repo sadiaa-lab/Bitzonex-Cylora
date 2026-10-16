@@ -1,4 +1,5 @@
 import { ArrowRight, Check } from './icons.jsx'
+import Photo from './Photo.jsx'
 
 /**
  * The banner every inner page opens with.
@@ -52,14 +53,7 @@ export default function PageHero({ eyebrow, title, lead, children, image, points
 
           {hasImage ? (
             <div className="page-hero__figure reveal">
-              <img
-                src={image.src}
-                alt={image.alt}
-                width="1000"
-                height="750"
-                fetchPriority="high"
-                decoding="async"
-              />
+              <Photo src={image.src} alt={image.alt} width="1000" height="750" priority />
             </div>
           ) : null}
         </div>

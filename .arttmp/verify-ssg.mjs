@@ -10,9 +10,8 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { MARKETS } from '../src/data/home.js'
 import { seo, SITE } from '../src/data/seo.js'
-import { RELAY_ENDPOINT } from '../src/data/site.js'
+import { BRAND, RELAY_ENDPOINT } from '../src/data/site.js'
 import { ALL_ROUTES, INDEXABLE_ROUTES, outputMap } from './routes.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -55,8 +54,8 @@ for (const [route, rel] of Object.entries(OUTPUT)) {
   ok(`${rel} exists and is not empty`, size > 0, `${size} bytes`)
 }
 
-// THE CSS IS NO LONGER INLINED INTO EVERY PAGE, and this records why the
-// assertions changed rather than what they were replaced with.
+// THE CSS ARRIVED INLINED, WENT LINKED, AND CAME BACK INLINED, and this block
+// has followed it both ways rather than being rewritten a third time.
 //
 // The Vite build read the one CSS file and pasted it into a <style> block in
 // every prerendered page, so nothing blocked the first paint. Next emits a
@@ -70,21 +69,30 @@ for (const [route, rel] of Object.entries(OUTPUT)) {
 console.log('\n--- the stylesheet ships, and carries the rules that matter ---')
 const home = read('index.html') ?? ''
 
-const cssHrefs = [...home.matchAll(/<link[^>]+rel="stylesheet"[^>]*href="([^"]+)"/g)].map((m) => m[1])
-ok('exactly one stylesheet is linked', cssHrefs.length === 1, cssHrefs.join(', '))
-// Next puts the stylesheet under /_next/static/ and does not promise which
-// subdirectory - it is /css/ here and /chunks/ in some builds - so this checks
-// the origin and the extension rather than a path that is Next's business.
+// THE CSS ARRIVES ONE OF TWO WAYS AND BOTH ARE ACCEPTED, because this check has
+// now been on both sides of that line. Next links a hashed stylesheet by
+// default; `experimental.inlineCss` in next.config.mjs puts it back in a <style>
+// block, which is what the Vite build did and what Lighthouse asks for, since a
+// linked stylesheet is a render-blocking request.
+//
+// A check that insisted on one shape would fail on a correct build the moment
+// that flag changed, and the failure would look like a missing stylesheet. What
+// actually matters is unchanged: the CSS ships with the page, and it carries the
+// rules whose absence is invisible.
+const cssLink = [...home.matchAll(/<link[^>]+rel="stylesheet"[^>]*href="([^"]+)"/g)].map((m) => m[1])
+const styleBlocks = [...home.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1])
+
 ok(
-  'the stylesheet is the hashed build output',
-  /^\/_next\/static\/.*\.css$/.test(cssHrefs[0] ?? ''),
-  String(cssHrefs[0]),
+  'the stylesheet ships, linked or inlined',
+  styleBlocks.length > 0 || cssLink.length > 0,
+  `${styleBlocks.length} inline, ${cssLink.length} linked`,
 )
 
 const css = (() => {
-  if (!cssHrefs[0]) return ''
+  if (styleBlocks.length) return styleBlocks.join('\n')
+  if (!cssLink[0]) return ''
   try {
-    return readFileSync(path.join(OUT, cssHrefs[0].replace(/^\//, '')), 'utf8')
+    return readFileSync(path.join(OUT, cssLink[0].replace(/^\//, '')), 'utf8')
   } catch {
     return ''
   }
@@ -162,6 +170,29 @@ for (const [route, rel] of Object.entries(OUTPUT)) {
   ok(`${route}: the pre-rendered body carries text`, body.length > 200, `${body.length} chars`)
 }
 
+// THE HOMEPAGE HEADLINE HAS TO CARRY THE BRAND. Asked for on 2026-10-16, after
+// the headline was found to be the one prominent place on the site where
+// "Bitzonex Cylora" did not appear: it read "The AI Trading Platform Australia
+// Can Count On", which had the category and the market but not the name.
+//
+// This is asserted rather than left to review because a headline is exactly the
+// kind of copy that gets rewritten for rhythm, and the rewrite that drops the
+// brand reads better and is worth less. The check is on the rendered <h1>, not on
+// src/data/home.js, so moving the headline into a component does not slip past.
+{
+  const home = read('index.html') ?? ''
+  const h1 = home.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? ''
+  const text = h1.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
+
+  ok('the homepage has exactly one <h1>', (home.match(/<h1/g) || []).length === 1)
+  ok('and it names the brand', text.includes(BRAND), text)
+  ok(
+    'and it carries the category phrase',
+    /ai trading platform/i.test(text),
+    text,
+  )
+}
+
 console.log('\n--- head is correct per route ---')
 const titles = new Set()
 const canonicals = new Set()
@@ -216,8 +247,15 @@ for (const [route, rel] of Object.entries(OUTPUT)) {
     scripts.length > 0 && scripts.every((s) => s.startsWith('/_next/') || s.startsWith('/')),
     scripts.join(', '),
   )
+  // Exactly one third party script is allowed, and it is the analytics tag.
+  // Anything else external is still a failure, which is the part of the old
+  // "loads no third party script" check that survives the tag arriving.
   const thirdParty = scripts.filter((s) => /^(https?:)?\/\//.test(s))
-  ok(`${route}: loads no third party script`, thirdParty.length === 0, thirdParty.join(', '))
+  ok(
+    `${route}: loads only the declared third party script`,
+    thirdParty.length === 0 || thirdParty.every((s) => /googletagmanager\.com/.test(s)),
+    thirdParty.join(', '),
+  )
 
   ok(`${route}: lang is en-AU`, html.includes('<html lang="en-AU"'))
   // noSocial routes (the 404 and the thank you page) carry no social tags at
@@ -257,26 +295,36 @@ ok(
   `${canonicals.size} canonicals for ${routesWithCanonical.length} routes that have one`,
 )
 
-console.log('\n--- no third party tags anywhere ---')
-// Bitzonex Cylora ships no analytics, no advertising pixels and no social trackers, and
-// section 4 of the privacy policy says so in as many words. No tags have been
-// supplied for this site, so the honest thing to assert is their absence.
+console.log('\n--- the one third party tag, on every page ---')
+// THIS BLOCK USED TO ASSERT THE ABSENCE OF ANALYTICS, and it flipped on
+// 2026-10-15 when the operator supplied a GA4 tag and a Search Console
+// verification meta. The comment that was here said the day a tag arrives,
+// three edits move together and this block flips to asserting presence. That is
+// what happened, and the three edits were made in one commit:
+//   1. the tag in app/layout.jsx's head, which every prerendered page renders;
+//   2. the hosts allowed in vercel.json's CSP, in script-src, connect-src and
+//      img-src - without this the tag is blocked in production while every
+//      local check still passes;
+//   3. section 4 of the privacy policy rewritten, since a policy promising no
+//      tracking becomes a false statement the moment a tag lands.
 //
-// This is written as an assertion rather than a comment because the two halves
-// have to stay in step. The day a tag is supplied, three edits move together
-// and this block flips to asserting presence on every page:
-//   1. the tag goes above the Primary metadata marker in index.html;
-//   2. vercel.json's CSP has to list the host in script-src and connect-src;
-//   3. the privacy policy has to stop claiming there is none.
-// A suite that only checked (1) would pass while the tag was blocked in
-// production by (2), which is the failure this is here to prevent.
-const THIRD_PARTY_HOST = /googletagmanager|google-analytics|googleapis|gstatic|doubleclick|facebook\.net|hotjar|clarity\.ms|segment\.|mixpanel|amplitude/i
+// The assertion is now the exact thing rather than its absence, which is
+// strictly harder to satisfy: the analytics host has to be there, the
+// measurement ID has to be the declared one, the other trackers on the banned
+// list must still be absent, and the CSP has to allow every host the page
+// actually calls. A suite that checked only the tag would pass while it was
+// blocked in production.
+const ANALYTICS_HOST = /googletagmanager\.com|google-analytics\.com/i
+const BANNED_TRACKERS = /doubleclick|facebook\.net|hotjar|clarity\.ms|segment\.|mixpanel|amplitude|googlesyndication|googleadservices/i
+const MEASUREMENT_ID = 'G-FN2NJZN79E'
+const SEARCH_CONSOLE = 'Bavv7bjzg-wfF6OEZowIlFvq9hItgAV1_y5Hl6QkIPw'
 
 for (const [route, rel] of Object.entries(OUTPUT)) {
   const html = read(rel) ?? ''
-  ok(`${route}: loads no third party host`, !THIRD_PARTY_HOST.test(html))
-  ok(`${route}: carries no gtag call`, !/gtag\(|dataLayer/.test(html))
-  ok(`${route}: carries no Search Console meta`, !html.includes('google-site-verification'))
+  ok(`${route}: carries the analytics tag`, ANALYTICS_HOST.test(html))
+  ok(`${route}: carries the declared measurement ID`, html.includes(MEASUREMENT_ID))
+  ok(`${route}: carries the Search Console verification meta`, html.includes(SEARCH_CONSOLE))
+  ok(`${route}: carries no advertising or social tracker`, !BANNED_TRACKERS.test(html))
 }
 
 {
@@ -284,24 +332,46 @@ for (const [route, rel] of Object.entries(OUTPUT)) {
     .headers.flatMap((h) => h.headers)
     .find((h) => h.key === 'Content-Security-Policy').value
 
-  // The meaningful half. 'unsafe-inline' has to stay in script-src, because the
-  // one inline script that adds html.js cannot carry a nonce in a static
-  // prerender. What must NOT be there is an external host, because that is what
-  // a tag would need and what would let one load unnoticed.
+  // THE ALLOWED HOSTS ARE NAMED, ONE BY ONE, rather than the assertion being
+  // "there are none". Until 2026-10-15 script-src was `'self' 'unsafe-inline'`
+  // and connect-src listed the relay, so the checks were written as exclusions:
+  // no external script host, and connect-src allowed the relay and nothing else.
+  // Both are now false by design, and rewriting them as a named allow-list is
+  // stricter than either - a second host added at any point fails here, whether
+  // it was added to the CSP or to the page.
+  //
+  // 'unsafe-inline' has to stay in script-src. The html.js class script and the
+  // gtag config snippet are both inline, and a statically prerendered page has
+  // nowhere to put a nonce.
   const scriptSrc = csp.match(/script-src([^;]*)/)?.[1] ?? ''
-  ok('the CSP allows no external script host', !/https?:\/\//.test(scriptSrc), scriptSrc.trim())
-
-  // connect-src and form-action are the only two directives allowed an external
-  // host, and both are allowed exactly one: the relay the form posts to.
   const connectSrc = csp.match(/connect-src([^;]*)/)?.[1] ?? ''
+
+  const hostsIn = (directive) => [...directive.matchAll(/https?:\/\/([^\s;]+)/g)].map(([, h]) => h)
+
+  const ALLOWED_SCRIPT_HOSTS = ['www.googletagmanager.com']
+  const ALLOWED_CONNECT_HOSTS = [
+    'theunion-ai.com',
+    'www.googletagmanager.com',
+    '*.google-analytics.com',
+  ]
+
+  const scriptHosts = hostsIn(scriptSrc)
+  const connectHosts = hostsIn(connectSrc)
+
   ok(
-    'the CSP allows the form relay and nothing else to be called',
-    [...connectSrc.matchAll(/https?:\/\/([^\s;]+)/g)].every(([, host]) =>
-      host === 'theunion-ai.com',
-    ),
-    connectSrc.trim(),
+    'script-src allows only the analytics host',
+    scriptHosts.every((h) => ALLOWED_SCRIPT_HOSTS.includes(h)),
+    scriptHosts.join(', '),
   )
+  ok(
+    'connect-src allows the relay and analytics, and nothing else',
+    connectHosts.every((h) => ALLOWED_CONNECT_HOSTS.includes(h)) &&
+      connectHosts.includes('theunion-ai.com'),
+    connectHosts.join(', '),
+  )
+  ok("script-src keeps 'unsafe-inline' for the inline snippets", scriptSrc.includes("'unsafe-inline'"))
   ok('and the form may only post there', /form-action[^;]*theunion-ai\.com/.test(csp))
+  ok('and no advertising host is allowed anywhere', !BANNED_TRACKERS.test(csp), csp)
 }
 
 // The privacy policy is the third edit the standing brief calls for, and it is
@@ -310,11 +380,20 @@ for (const [route, rel] of Object.entries(OUTPUT)) {
 // true.
 {
   const privacy = read('privacy.html') ?? ''
+  // The disclosure has to name what is actually running, not merely stop
+  // denying it. An analytics tag with a privacy policy that says "we may use
+  // analytics" is a policy that told the reader nothing, and the measurement ID
+  // is the part a reader can check for themselves.
+  ok('the privacy policy discloses Google Analytics', /Google Analytics 4/.test(privacy))
+  ok('and names the measurement ID', privacy.includes(MEASUREMENT_ID))
   ok(
-    'the privacy policy says there is no third party analytics',
-    /loads no third party analytics/.test(privacy),
+    'and says the IP address goes to Google',
+    /records your IP address/.test(privacy),
   )
-  ok('and says the choice was deliberate', /deliberate choice rather than an oversight/.test(privacy))
+  ok(
+    'and still denies advertising trackers',
+    /no advertising pixel on this website/.test(privacy),
+  )
   ok(
     'the privacy policy says the timezone hint is local',
     /does not call an IP geolocation service/.test(privacy),
@@ -382,6 +461,32 @@ for (const [route, rel] of Object.entries(OUTPUT)) {
 // FAQ page carried its own longer set; the two now render the same eight, so the
 // floor moves to match rather than the schema silently shrinking.
   ok('FAQPage carries every question', questions.length >= 8, `${questions.length} questions`)
+
+  // THE HOMEPAGE AND THE FAQ PAGE ANSWER THE SAME EIGHT QUESTIONS, and this is
+  // the check that holds them to it. They are two arrays in two files that have
+  // to carry the same words, which is exactly the arrangement that drifts: the
+  // homepage was refreshed on 2026-10-16 and two of the eight answers quietly
+  // stopped matching the FAQ page.
+  //
+  // A count is not enough. The assertion is that every question on one appears
+  // on the other WITH THE SAME ANSWER, in both directions, so a question added
+  // to one and forgotten on the other fails here rather than shipping.
+  {
+    const { FAQ_TEASER } = await import('../src/data/home.js')
+    const { FAQ_PAGE } = await import('../src/data/pages.js')
+    const flat = FAQ_PAGE.groups.flatMap((g) => g.items)
+    const byQuestion = new Map(flat.map((i) => [i.q, i.a]))
+
+    const missing = FAQ_TEASER.items.filter((i) => !byQuestion.has(i.q)).map((i) => i.q)
+    const differing = FAQ_TEASER.items
+      .filter((i) => byQuestion.has(i.q) && byQuestion.get(i.q) !== i.a)
+      .map((i) => i.q)
+    const extra = flat.filter((i) => !FAQ_TEASER.items.some((h) => h.q === i.q)).map((i) => i.q)
+
+    ok('the homepage and the FAQ page ask the same questions', missing.length === 0 && extra.length === 0,
+      `only on homepage: ${missing.join(', ')} | only on FAQ page: ${extra.join(', ')}`)
+    ok('and answer each of them the same way', differing.length === 0, differing.join(', '))
+  }
   const missing = questions.filter((q) => !faqHtml.includes(q.replace(/&/g, '&amp;')))
   ok('every FAQPage question is visible on the page', missing.length === 0, missing.join(' | '))
 }
@@ -408,11 +513,23 @@ const marketing = Object.entries(OUTPUT)
   // this suite report that the site was publishing a star rating, four times,
   // and the only thing wrong was that a CSS value happens to look like one.
   //
-  // Script tags are deliberately NOT stripped with it. The JSON-LD is also
-  // machine readable rather than visible, but a rating or an offer price in
-  // structured data is exactly the kind of claim this sweep exists to catch,
-  // and it is where an invented figure would do the most damage.
+  // Script tags are stripped TOO, with one exception, and both halves of that
+  // are load bearing.
+  //
+  // Everything except JSON-LD comes out because Next ships an RSC payload in an
+  // inline script - a serialised copy of the entire page, escape sequences and
+  // all - and it carries the stylesheet's text with it. That put
+  // `aspect-ratio:4/5` back into the "marketing copy" the claims sweep below
+  // reads, and the suite reported that the site was publishing a star rating
+  // fourteen times. Stripping `<style>` alone was not enough once the CSS was
+  // inlined, because the same CSS arrives twice: once in the style block and
+  // once inside the payload.
+  //
+  // JSON-LD stays, and that is the half worth keeping. A rating or an offer
+  // price in structured data is exactly the kind of claim this sweep exists to
+  // catch, and it is where an invented figure would do the most damage.
   .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+  .replace(/<script(?![^>]*application\/ld\+json)[^>]*>[\s\S]*?<\/script>/gi, ' ')
 
 // The sentence a match sits in, so a denial can be told from a claim.
 const sentenceAround = (text, index) => {
@@ -504,8 +621,13 @@ ok(
   // as the EUR/USD quote, is in the allowed set but is not matched by the
   // sweep below. Currency amounts and percentages are the two shapes a claim
   // about money takes, and those are the two that are covered.
-  const allowedMoney = new Set(MARKETS.map((m) => m.price))
-  const allowedPercent = new Set(MARKETS.map((m) => m.change))
+  // NOTHING TO ALLOW BUT THE DEPOSIT. This was a set built from the sample
+  // market figures the ticker and the scan panel published; both came out on
+  // 2026-10-14, so the only currency figure the site prints is the minimum
+  // deposit the operator supplied. An empty percentage set is the honest
+  // version: the site publishes no percentages at all.
+  const allowedMoney = new Set()
+  const allowedPercent = new Set()
 
   // The one figure on this site that is neither a sample market price nor a
   // calculation: the minimum deposit. The operator supplied AU$250 in the
@@ -637,7 +759,11 @@ for (const [route, rel] of Object.entries(OUTPUT)) {
 }
 
 console.log('\n--- the form ---')
-for (const rel of ['index.html', 'contact.html']) {
+// Three documents render the one form component: the homepage at #register,
+// /contact, and /create-account. All three are checked, because a field that
+// exists on two of them and not the third is the drift the single component
+// exists to prevent.
+for (const rel of ['index.html', 'contact.html', 'create-account.html']) {
   const html = read(rel) ?? ''
   for (const id of ['firstName', 'lastName', 'email', 'phone']) {
     ok(`${rel}: input#${id} is prerendered`, html.includes(`id="${id}"`), '')
@@ -662,15 +788,34 @@ for (const rel of ['index.html', 'contact.html']) {
   const host = RELAY_ENDPOINT.replace(/^https?:\/\//, '').split('/')[0]
   ok('the CSP allows the relay host for connect-src', csp.includes(`connect-src 'self' https://${host}`), csp)
   ok('the CSP allows the relay host for form-action', csp.includes(`form-action 'self' https://${host}`), csp)
-  ok('the CSP blocks third party scripts', /script-src 'self'/.test(csp), csp)
   ok('the CSP blocks third party frames', /frame-ancestors 'self'/.test(csp), csp)
+
+  // THE CSP HAS TO LIST EVERY HOST THE PAGE ACTUALLY CALLS, and until
+  // 2026-10-15 the assertion here was "script-src is self and nothing else",
+  // which was true and is now wrong. What matters is not the count of hosts but
+  // that the list and the page agree: every external host in the markup has to
+  // appear in the directive that governs it, and no host may appear that the
+  // page does not use.
+  const scriptSrc = csp.split(';').find((d) => d.trim().startsWith('script-src')) ?? ''
+  const connectSrc = csp.split(';').find((d) => d.trim().startsWith('connect-src')) ?? ''
+  const imgSrc = csp.split(';').find((d) => d.trim().startsWith('img-src')) ?? ''
+
+  ok('the CSP allows the analytics script', scriptSrc.includes('https://www.googletagmanager.com'), scriptSrc)
+  ok('the CSP allows the analytics connection', connectSrc.includes('https://*.google-analytics.com'), connectSrc)
+  ok('the CSP allows the analytics beacon image', imgSrc.includes('https://*.google-analytics.com'), imgSrc)
+  ok('the CSP allows no advertising host', !BANNED_TRACKERS.test(csp), csp)
+
+  // The inline config snippet needs 'unsafe-inline' in script-src, because a
+  // statically prerendered page has nowhere to put a nonce. Asserted rather than
+  // left implicit, since removing it breaks analytics silently in production.
+  ok("the CSP allows the inline config snippet", scriptSrc.includes("'unsafe-inline'"), scriptSrc)
 }
 
 // And every route in the seo config is actually served by a rewrite.
 {
   const vercel = JSON.parse(readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'))
   const rewritten = new Set(vercel.rewrites.map((r) => r.source))
-  for (const route of ['/about', '/contact', '/faq', '/terms', '/privacy', '/risk-disclosure', '/thank-you']) {
+  for (const route of ['/about', '/create-account', '/how-it-works', '/contact', '/faq', '/bitzonex-cylora-reviews', '/terms', '/privacy', '/risk-disclosure', '/thank-you']) {
     ok(`vercel rewrites ${route}`, rewritten.has(route))
   }
 }

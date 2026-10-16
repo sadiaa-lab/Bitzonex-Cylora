@@ -125,11 +125,22 @@ function main() {
 
     // A hyphen between two letters inside prose. URLs and the domain have
     // already been replaced above, which is what makes this check usable.
-    const hyphen = text.match(/[A-Za-z]-[A-Za-z]/)
+    //
+    // The analytics measurement ID is exempt, and it is the only thing on the
+    // site that gets an exemption. G-FN2NJZN79E is a product identifier issued
+    // by Google, not a word, and rewriting it to dodge a house style would mean
+    // publishing an ID that does not work. The rule this check exists for is
+    // about sentences.
+    const prose = text.replace(/G-FN2NJZN79E/g, ' MEASUREMENTID ')
+    const hyphen = prose.match(/[A-Za-z]-[A-Za-z]/)
     ok(
       `${rel}: no hyphenated words in prose`,
       !hyphen,
-      hyphen ? `"${text.slice(Math.max(0, hyphen.index - 45), hyphen.index + 45)}"` : '',
+      // Sliced from `prose`, not `text`: the measurement ID was replaced with a
+      // differently sized token, so an index taken from one does not point at
+      // the same place in the other and the detail line would quote the wrong
+      // sentence.
+      hyphen ? `"${prose.slice(Math.max(0, hyphen.index - 45), hyphen.index + 45)}"` : '',
     )
   }
 

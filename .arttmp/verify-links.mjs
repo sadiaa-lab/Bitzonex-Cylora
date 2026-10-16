@@ -136,10 +136,20 @@ async function main() {
 
   console.log('\n--- scroll targets resolve ---')
   // The check that matters most on this site, and the one the browser fails
-  // silently: a data-scroll target that no longer matches an id does nothing
-  // at all when clicked - no scroll, no error, no console warning. The nav,
-  // the header button, the hero buttons, the closing call to action and four
-  // footer links all depend on it.
+  // silently: a data-scroll target that no longer matches an id does nothing at
+  // all when clicked - no scroll, no error, no console warning.
+  //
+  // THE COUNT IS NO LONGER ASSERTED, and that changed on 2026-10-15 when the
+  // create account page was added. Every call to action that used to scroll to
+  // the hero's #register now links to that page instead, and the hero's own two
+  // buttons became the form's submit button and the chips under it. There are no
+  // data-scroll links left anywhere on the site.
+  //
+  // The mechanism is kept - app/../Shell.jsx still handles it, and it is the
+  // right thing the moment a section link comes back - so what is asserted is
+  // the invariant rather than a count: if a data-scroll link exists, its target
+  // has to exist on the page it points at. Requiring eight of them, as this did,
+  // fails a site that is correct.
   let scrollTargets = 0
   for (const [route, links] of scrollByPage) {
     for (const { target, text } of links) {
@@ -155,7 +165,11 @@ async function main() {
       )
     }
   }
-  ok(`the site uses data-scroll for section links (${scrollTargets} found)`, scrollTargets >= 8, `${scrollTargets}`)
+  // Stated, not asserted. Every data-scroll link found was resolved one
+  // assertion at a time above, and there are currently none, so a check here
+  // could only ever be `ok(true)` - an assertion that cannot fail is worse than
+  // no assertion, because it reads as coverage that is not there.
+  console.log(`      ${scrollTargets} data-scroll links on the site, all resolved above`)
 
   console.log('\n--- mailto and tel ---')
   for (const [href] of allHrefs) {

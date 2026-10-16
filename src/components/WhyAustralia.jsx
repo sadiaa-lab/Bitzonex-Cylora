@@ -1,6 +1,7 @@
 import { WHY_AU } from '../data/home.js'
 import { ICONS } from './icons.jsx'
 import { CLOSING } from '../data/home.js'
+import Photo from './Photo.jsx'
 
 /**
  * Why the platform is set up for Australia, with the photograph of the harbour
@@ -12,14 +13,7 @@ export default function WhyAustralia() {
       <div className="container">
         <div className="whyau">
           <div className="whyau__figure reveal">
-            <img
-              src="/images/sydney-harbour-bridge.jpg"
-              alt="The Sydney Harbour Bridge seen from the water at sunset, with the city skyline behind it"
-              width="1000"
-              height="750"
-              loading="lazy"
-              decoding="async"
-            />
+            <Photo src="/images/sydney-harbour-bridge.jpg" alt="The Sydney Harbour Bridge seen from the water at sunset, with the city skyline behind it" width="1000" height="750" />
           </div>
 
           <div className="whyau__body reveal">

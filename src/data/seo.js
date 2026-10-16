@@ -219,6 +219,29 @@ export const seo = {
     ],
   },
 
+  'create-account': {
+    title: 'Create Your Free Account | Bitzonex Cylora',
+    description:
+      'Three details, about a minute, and no card. See what registering does and does not do, then create your free Bitzonex Cylora account.',
+    keywords:
+      'create Bitzonex Cylora account, Bitzonex Cylora sign up, free trading account Australia, register Bitzonex Cylora',
+    robots: 'index, follow, max-image-preview:large, max-snippet:-1',
+    canonical: `${SITE}/create-account`,
+    ogImageAlt: 'Create a free Bitzonex Cylora account',
+    schema: [
+      breadcrumbs([{ name: 'Home', path: '/' }, { name: 'Create Account', path: '/create-account' }]),
+      {
+        '@context': 'https://schema.org',
+        '@type': 'WebPage',
+        '@id': `${SITE}/create-account#page`,
+        name: 'Create Your Free Bitzonex Cylora Account',
+        url: `${SITE}/create-account`,
+        inLanguage: 'en-AU',
+        isPartOf: { '@id': `${SITE}/#website` },
+      },
+    ],
+  },
+
   'how-it-works': {
     title: 'How Bitzonex Cylora Works | Three Steps',
     description:

@@ -59,6 +59,7 @@ export const FOOTER = {
       links: [
         { label: 'About Us', href: '/about' },
         { label: 'How It Works', href: '/how-it-works' },
+        { label: 'Create Account', href: '/create-account' },
         { label: 'Reviews', href: '/bitzonex-cylora-reviews' },
       ],
     },

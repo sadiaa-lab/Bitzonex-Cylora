@@ -36,7 +36,7 @@ export default function HowItWorks() {
         </ol>
 
         <div className="steps__cta reveal">
-          <a className="btn btn--primary btn--lg" href="/" data-scroll={HOW_IT_WORKS.cta.scroll}>
+          <a className="btn btn--primary btn--lg" href={HOW_IT_WORKS.cta.href}>
             {HOW_IT_WORKS.cta.label}
             <ArrowRight size={18} />
           </a>

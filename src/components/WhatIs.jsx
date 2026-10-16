@@ -1,4 +1,5 @@
 import { WHAT_IS } from '../data/home.js'
+import Photo from './Photo.jsx'
 
 /**
  * What the platform is, in one paragraph, with the honest limits listed beside
@@ -29,14 +30,7 @@ export default function WhatIs() {
         </div>
 
         <div className="split__figure reveal">
-          <img
-            src={WHAT_IS.image.src}
-            alt={WHAT_IS.image.alt}
-            width="1000"
-            height="800"
-            loading="lazy"
-            decoding="async"
-          />
+          <Photo src={WHAT_IS.image.src} alt={WHAT_IS.image.alt} width="1000" height="800" />
         </div>
       </div>
     </section>

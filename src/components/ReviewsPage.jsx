@@ -2,6 +2,7 @@ import { REVIEWS_PAGE } from '../data/pages.js'
 import { ICONS } from './icons.jsx'
 import PageHero from './PageHero.jsx'
 import ClosingCta from './ClosingCta.jsx'
+import Photo from './Photo.jsx'
 
 /**
  * The reviews page, which contains no reviews.
@@ -47,14 +48,7 @@ export default function ReviewsPage() {
           </div>
 
           <div className="split__figure reveal">
-            <img
-              src="/images/news-markets.jpg"
-              alt="A financial newspaper open at the markets pages, with index charts and daily price tables printed across it"
-              width="1000"
-              height="800"
-              loading="lazy"
-              decoding="async"
-            />
+            <Photo src="/images/news-markets.jpg" alt="A financial newspaper open at the markets pages, with index charts and daily price tables printed across it" width="1000" height="800" />
           </div>
         </div>
       </section>

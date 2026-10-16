@@ -1,3 +1,4 @@
+import Script from 'next/script'
 import '../src/index.css'
 import { BRAND, DOMAIN } from '../src/data/site.js'
 import { SITE } from '../src/data/seo.js'
@@ -89,16 +90,45 @@ export default function RootLayout({ children }) {
         />
 
         {/* ============================================================
-            NO THIRD PARTY TAGS GO HERE.
+            THIRD PARTY TAGS: GOOGLE ANALYTICS, AND NOTHING ELSE.
 
-            This site loads no analytics, no advertising pixels and no social
-            trackers, and section 4 of the privacy policy says so in as many
-            words. Adding one is three edits in one commit, not one: the tag
-            here, the host allowed in vercel.json's Content-Security-Policy in
-            both script-src and connect-src, and the privacy policy rewritten
-            to match. A tag added without the CSP is blocked in production
-            while every local check still passes.
+            Google Analytics 4 is the only one. Adding a second is three edits
+            in one commit, not one, and the first is the trap:
+              1. the tag goes here, in the root layout, so every prerendered
+                 page gets it - under Vite the rule was the same but the
+                 marker was an HTML comment in index.html;
+              2. vercel.json's Content-Security-Policy has to allow the host in
+                 script-src AND connect-src, or the tag is blocked in
+                 production while every local check still passes;
+              3. section 4 of the privacy policy has to be rewritten in the
+                 same commit, because a policy promising no tracking becomes a
+                 false statement the moment a tag lands.
+            All three were done together on 2026-10-15 and
+            .arttmp/verify-ssg.mjs asserts the three stay in step.
+
+            The verification meta tag above it is Google Search Console's. It
+            is not a script and makes no request.
             ============================================================ */}
+
+        <meta
+          name="google-site-verification"
+          content="Bavv7bjzg-wfF6OEZowIlFvq9hItgAV1_y5Hl6QkIPw"
+        />
+
+        {/* next/script with afterInteractive rather than a bare <script async>:
+            same tag and same effect, but it is injected after hydration so it
+            cannot compete with the page's own bundle for bandwidth during the
+            first paint. The render-blocking audit is the reason. */}
+        <Script
+          src="https://www.googletagmanager.com/gtag/js?id=G-FN2NJZN79E"
+          strategy="afterInteractive"
+        />
+        <Script id="ga4" strategy="afterInteractive">
+          {`window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-FN2NJZN79E');`}
+        </Script>
       </head>
 
       <body>

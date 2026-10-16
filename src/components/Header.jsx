@@ -88,7 +88,7 @@ export default function Header() {
         </nav>
 
         <div className="site-header__actions">
-          <a className="btn btn--primary btn--sm site-header__cta" href="/" data-scroll="#register">
+          <a className="btn btn--primary btn--sm site-header__cta" href="/create-account">
             Create Account
           </a>
           <button
@@ -128,8 +128,7 @@ export default function Header() {
           </nav>
           <a
             className="btn btn--primary btn--block"
-            href="/"
-            data-scroll="#register"
+            href="/create-account"
             onClick={() => setOpen(false)}
           >
             Create Your Free Account

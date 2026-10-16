@@ -766,7 +766,11 @@ html.js .reveal.is-in {
 }
 
 .hero__title {
-  font-size: clamp(2.2rem, 5.2vw, 3.7rem);
+  /* The cap is 52px, set by the operator on 2026-10-16. It was 3.7rem (59.2px).
+     Only the maximum moved: the 2.2rem floor and the 5.2vw middle are what keep
+     the headline readable on a phone, and changing those would have shrunk it
+     everywhere rather than on the screens the note was about. */
+  font-size: clamp(2.2rem, 5.2vw, 52px);
   letter-spacing: -0.04em;
   margin-bottom: 20px;
 }
@@ -4890,7 +4894,13 @@ html.js .reveal.is-in {
   }
 }
 
-@media (max-width: 380px) {
+/* THE LINKS FOLD TO ONE COLUMN AT 360, NOT AT 380.
+   At 380 they still fit two across on a 375px screen - 157px each, and the
+   longest link is about 133px - so folding that early only made the footer
+   taller than it needed to be on the commonest phone width. Below 360 there is
+   not room for two, and one column is the honest answer rather than letting
+   "Terms & Conditions" break in the middle. */
+@media (max-width: 360px) {
   .site-footer__cols {
     grid-template-columns: minmax(0, 1fr);
     gap: 22px;
@@ -4996,5 +5006,46 @@ html.js .reveal.is-in {
 @media (max-width: 900px) {
   .trust {
     padding: 56px 0;
+  }
+}
+
+/* ---- Create account: the two halves of "what registering does" ---- */
+
+/* The second heading in the create-account side column needs air above it. It
+   follows a list rather than a paragraph, so it had none, and "What It Does
+   Not Do" read as the last item of "What It Does" rather than as a heading. */
+#create-account-form .contact__side-title + .checklist + .contact__side-title {
+  margin-top: 34px;
+  padding-top: 30px;
+  border-top: 1px solid var(--line-soft);
+}
+
+/* =========================================================
+   The footer folds to one column on a narrow screen
+   =========================================================
+   THIS RULE EXISTS BECAUSE OF CASCADE ORDER, and that is the whole reason it is
+   written at the bottom of the file rather than folded into the block above.
+
+   The footer's top grid was a single column below 900px until 2026-10-15, when
+   it became four columns - the brand block plus three groups of links - so the
+   row fills the width instead of leaving the middle third empty. That rule was
+   appended, and appending put it AFTER the media query that folds it. A rule
+   later in the file beats a media query earlier in the file at the same
+   specificity, so at 320px the footer stayed two columns: the brand blurb was
+   squeezed into a 100px column at one word per line, and the logo sat on the
+   same row as the "COMPANY" heading.
+
+   Nothing failed. Every audit check passed, because nothing overflowed and no
+   text was clipped - it was simply wrong, and wrong in a way only looking at it
+   shows. This is the second time this session that an appended rule has
+   overridden a media query it did not know about; the other was .hero__badge
+   keeping its old absolute positioning. When you append to this file, grep for
+   the class first.
+   ========================================================= */
+
+@media (max-width: 900px) {
+  .site-footer__top {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 34px;
   }
 }

@@ -34,7 +34,7 @@ const NAV_LINKS = 4
 // can reach without importing a component. A page renamed here without the
 // matching rename in src/ is the failure this catches.
 const H1 = {
-  home: 'The AI Trading Platform Australia Can Count On',
+  home: 'Bitzonex Cylora: The AI Trading Platform Australia Can Count On',
   about: 'About Bitzonex Cylora',
   'how-it-works': 'How Bitzonex Cylora Works',
   contact: 'Contact Bitzonex Cylora',

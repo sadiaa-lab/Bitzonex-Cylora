@@ -41,7 +41,7 @@ export default function Safety() {
 
         <div className="safety__note reveal">
           <p>{SAFETY.note}</p>
-          <a className="btn btn--primary btn--lg" href="/" data-scroll={SAFETY.cta.scroll}>
+          <a className="btn btn--primary btn--lg" href={SAFETY.cta.href}>
             {SAFETY.cta.label}
             <ArrowRight size={18} />
           </a>

@@ -2,6 +2,7 @@ import { ABOUT } from '../data/pages.js'
 import { CLOSING } from '../data/home.js'
 import PageHero from './PageHero.jsx'
 import { ICONS } from './icons.jsx'
+import Photo from './Photo.jsx'
 
 /**
  * About Us.
@@ -34,14 +35,7 @@ export default function About() {
               figure, which is the whole reason it is decoration rather than a
               panel. See .story__split in src/index.css. */}
           <div className="split__figure split__figure--designed reveal">
-            <img
-              src={ABOUT.story.image.src}
-              alt={ABOUT.story.image.alt}
-              width="1000"
-              height="800"
-              loading="lazy"
-              decoding="async"
-            />
+            <Photo src={ABOUT.story.image.src} alt={ABOUT.story.image.alt} width="1000" height="800" />
             <span className="figure-frame" aria-hidden="true" />
           </div>
 
@@ -118,14 +112,7 @@ export default function About() {
           </div>
 
           <div className="split__figure reveal">
-            <img
-              src={ABOUT.australia.image.src}
-              alt={ABOUT.australia.image.alt}
-              width="1000"
-              height="800"
-              loading="lazy"
-              decoding="async"
-            />
+            <Photo src={ABOUT.australia.image.src} alt={ABOUT.australia.image.alt} width="1000" height="800" />
           </div>
         </div>
       </section>
@@ -144,7 +131,7 @@ export default function About() {
             <p>{ABOUT.cta.lead}</p>
 
             <div className="closing__actions">
-              <a className="btn btn--primary btn--lg" href="/" data-scroll={ABOUT.cta.action.scroll}>
+              <a className="btn btn--primary btn--lg" href={ABOUT.cta.action.href}>
                 {ABOUT.cta.action.label}
               </a>
               <a className="btn btn--ghost btn--lg" href="/contact">
@@ -154,14 +141,7 @@ export default function About() {
           </div>
 
           <div className="closing__figure reveal">
-            <img
-              src={CLOSING.image.src}
-              alt={CLOSING.image.alt}
-              width="1200"
-              height="750"
-              loading="lazy"
-              decoding="async"
-            />
+            <Photo src={CLOSING.image.src} alt={CLOSING.image.alt} width="1200" height="750" />
           </div>
         </div>
       </section>

@@ -22,7 +22,7 @@ export const ABOUT = {
     title: 'About Bitzonex Cylora',
     lead: 'Bitzonex Cylora is an AI trading platform built for people trading from Australia, by a team that got tired of watching charts at two in the morning.',
     points: ['Built for Australian traders', 'No card to register', 'A person replies'],
-    cta: { label: 'Create Your Free Account', scroll: '#register' },
+    cta: { label: 'Create Your Free Account', href: '/create-account' },
     image: {
       src: '/images/team-meeting.jpg',
       alt: 'People sitting around a long wooden table with open laptops in front of them, talking through something on the nearest screen',
@@ -99,7 +99,7 @@ export const ABOUT = {
   cta: {
     title: 'Start With The Free Account',
     lead: 'Registering costs nothing, asks for three details, and commits you to nothing at all.',
-    action: { label: 'Create Your Free Account', scroll: '#register' },
+    action: { label: 'Create Your Free Account', href: '/create-account' },
   },
 }
 
@@ -190,7 +190,7 @@ export const FAQ_PAGE = {
         },
         {
           q: 'How Long Does Sign Up Take?',
-          a: 'Less than two minutes. Just fill in the form at the top of the homepage with your name, email and phone number.',
+          a: 'Under two minutes. Fill in the form on the create account page with your name, email and phone number.',
         },
         {
           q: 'Is There A Bitzonex Cylora App?',
@@ -207,11 +207,11 @@ export const FAQ_PAGE = {
       items: [
         {
           q: 'What Is The Minimum Deposit?',
-          a: 'You can start trading from AU$250. That minimum is set by the provider holding the account rather than by us, so their terms govern it.',
+          a: 'You can start trading from AU$250. That minimum is set by the provider holding the account rather than by us.',
         },
         {
           q: 'Can I Withdraw My Money?',
-          a: 'Your funds sit with the provider holding your account, and withdrawals are handled under their terms rather than ours. We do not hold your money, which also means we cannot freeze it.',
+          a: "Your funds sit with the provider holding your account, and withdrawals are handled under their terms rather than ours. We don't hold your money, which also means we can't freeze it.",
         },
       ],
     },
@@ -229,6 +229,85 @@ export const FAQ_PAGE = {
       ],
     },
   ],
+}
+
+/* ------------------------------------------------------------------ */
+/* Create Account                                                      */
+/* ------------------------------------------------------------------ */
+/* The page every call to action now points at, added at the operator's request
+ * on 2026-10-15.
+ *
+ * IT IS THE THIRD PLACE ONE FORM COMPONENT RENDERS. The homepage carries it in
+ * the hero and /contact carries it as the contact route; this page carries it
+ * as the thing the page exists for. It is still the same component - the brief's
+ * rule is that a lead form is never duplicated, and three renders of one
+ * implementation keeps that. What matters is that they are three different
+ * documents, so the six field ids stay unique within any one page.
+ *
+ * Why a page at all, when the hero already has the form: a call to action in the
+ * header or at the foot of a long page should land on a page whose whole job is
+ * registering, rather than scroll someone back up to a form they have already
+ * scrolled past. The hero form stays because the operator's brief puts it there.
+ */
+
+export const CREATE_ACCOUNT = {
+  hero: {
+    eyebrow: 'Get Started',
+    title: 'Create Your Free Bitzonex Cylora Account',
+    lead: 'Three details, about a minute, and no card. Tell us who you are and we will set your account up and get back to you.',
+    points: ['No card required', 'No deposit to register', 'Australian residents'],
+  },
+  next: {
+    eyebrow: 'After You Register',
+    title: 'What Happens Next',
+    lead: 'Three things, in this order, and none of them involves your bank details.',
+    items: [
+      {
+        n: '1',
+        icon: 'receipt',
+        title: 'We Check Your Details',
+        text: 'Your registration reaches the team that sets up accounts. If something is missing or looks wrong we will ask rather than guess at it.',
+      },
+      {
+        n: '2',
+        icon: 'chat',
+        title: 'A Person Gets In Touch',
+        text: 'Someone contacts you using the email address or phone number you gave us. That is what those details were for, so expect a reply rather than a newsletter.',
+      },
+      {
+        n: '3',
+        icon: 'sliders',
+        title: 'You Set Your Rules',
+        text: 'Once the account is open you choose your markets, your position size and your stop levels. Nothing trades until you have decided those yourself.',
+      },
+    ],
+  },
+  honest: {
+    eyebrow: 'Before You Fill It In',
+    title: 'What Registering Does And Does Not Do',
+    does: {
+      title: 'What It Does',
+      items: [
+        'Creates an account and puts you in touch with a person who can answer questions.',
+        'Costs nothing, and asks for no payment details at any point.',
+        'Puts you under no obligation to deposit or to trade.',
+      ],
+    },
+    doesNot: {
+      title: 'What It Does Not Do',
+      items: [
+        'It does not open a trading account with funds in it. That happens with the provider, under their terms.',
+        'It does not commit you to anything. If you decide against it, nothing needs cancelling.',
+        'It does not guarantee a result. Trading carries risk, and no platform removes it.',
+      ],
+    },
+  },
+  cta: {
+    title: 'Still Deciding?',
+    lead: 'The FAQ answers the awkward questions, and the risk disclosure sets out what trading actually risks before you commit anything.',
+    action: { label: 'Read The FAQ', href: '/faq' },
+    secondary: { label: 'Read The Risk Disclosure', href: '/risk-disclosure' },
+  },
 }
 
 /* ------------------------------------------------------------------ */
@@ -332,7 +411,7 @@ export const HOW_IT_WORKS_PAGE = {
   cta: {
     title: 'Start With The Free Account',
     lead: 'Registering asks for three details and costs nothing.',
-    action: { label: 'Open My Free Account', scroll: '#register' },
+    action: { label: 'Open My Free Account', href: '/create-account' },
     secondary: { label: 'Read The FAQ', href: '/faq' },
   },
 }
@@ -414,7 +493,7 @@ export const REVIEWS_PAGE = {
   cta: {
     title: 'Still Want To See For Yourself?',
     lead: 'The account is free, it takes three details, and it commits you to nothing.',
-    action: { label: 'Open My Free Account', scroll: '#register' },
+    action: { label: 'Open My Free Account', href: '/create-account' },
     secondary: { label: 'Read The Risk Disclosure', href: '/risk-disclosure' },
   },
 }
@@ -532,7 +611,7 @@ export const PRIVACY = {
   },
   updated: 'Last updated 13 October 2026',
   callout: {
-    text: 'The short version: we collect what you type into the form, we use it to set up your account and get back to you, we do not sell it, and this site loads no third party advertising or tracking scripts.',
+    text: 'The short version: we collect what you type into the form, we use it to set up your account and get back to you, we do not sell it, and this site carries no advertising or social trackers. It does use Google Analytics to count visits, which section 4 explains in full.',
   },
   sections: [
     {
@@ -540,7 +619,7 @@ export const PRIVACY = {
       body: [
         'When you use the registration form we collect the details you type into it: your first name, your last name, your email address and your phone number. Your phone number is recorded with its international dialling code attached.',
         'We also receive the IP address associated with the registration. That address is added by the service that receives the form rather than read by your browser, and it is used to route the enquiry and to limit automated abuse of the form.',
-        'This website does not use cookies of its own, and it does not build a profile of your browsing.',
+        'This website sets no cookies of its own. Google Analytics sets its own, which section 4 covers: they are used to count visits and pages read, not to build a profile of your browsing for advertising.',
       ],
     },
     {
@@ -560,9 +639,11 @@ export const PRIVACY = {
     {
       title: '4. Analytics And Third Party Scripts',
       body: [
-        'This website loads no third party analytics, no advertising pixels and no social media trackers. There is no Google Analytics tag on any page, no Meta pixel, and no embedded video or widget that reports back to another company.',
-        'The only third party contact this website makes is the request that carries your registration form to the service that processes it, and that request happens only when you submit the form.',
-        'That is a deliberate choice rather than an oversight. A tracking script hands a third party a record of every visitor to this site, and we would rather not do that in exchange for statistics we can live without.',
+        'This website uses Google Analytics 4 to measure how many people visit, which pages they read and how they arrived. The measurement ID is G-FN2NJZN79E.',
+        'Google Analytics sets cookies in your browser and records your IP address, which it receives as part of the page request. Google processes that data on its own infrastructure and under its own privacy terms, and we do not control what Google does with it. We see reports, not individual visitors.',
+        'There is no advertising pixel on this website, no Meta pixel, no social media tracker, and no embedded video or widget that reports back to another company. Google Analytics is the only analytics here, and it is not used to build advertising audiences.',
+        'The other third party contact this website makes is the request that carries your registration form to the service that processes it, and that request happens only when you submit the form. That service receives your IP address as part of the request; your browser does not send it.',
+        'If you would rather not be measured, a browser setting or an extension that blocks Google Analytics will stop it, and the site works normally without it.',
       ],
     },
     {

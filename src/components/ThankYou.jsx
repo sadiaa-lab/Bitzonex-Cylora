@@ -41,7 +41,7 @@ export default function ThankYou() {
           <p className="thanks__note reveal">{THANK_YOU.note}</p>
 
           <div className="thanks__actions reveal">
-            <a className="btn btn--primary" href="/" data-scroll={THANK_YOU.cta.scroll}>
+            <a className="btn btn--primary" href={THANK_YOU.cta.href}>
               {THANK_YOU.cta.label}
               <ArrowRight size={17} />
             </a>

@@ -104,66 +104,49 @@ async function main() {
   await wait(700)
   ok('logo returns to the homepage', (await ev('location.pathname')) === '/', await ev('location.pathname'))
 
-  // --------------------------------------------------- section links
-  // The header's "Create Account" button points at the homepage's #register
-  // section. It carries a clean "/" href plus a data-scroll target rather
-  // than a "#section" href, so the URL bar stays free of fragments, and
-  // App.jsx sends the visitor home first when it is clicked from a page where
-  // the section does not exist.
+  // --------------------------------------------------- the header call to action
+  // THE SECTION LINK TEST USED TO LIVE HERE and it is gone, because the thing
+  // it tested is gone. The header button carried a clean / href plus
+  // data-scroll=#register, and the test clicked it from /about and checked
+  // that the router went home and then scrolled.
   //
-  // The nav's own section link is gone: Markets came out of the header, and
-  // How It Works is a page in its own right now rather than a homepage anchor.
-  console.log('\n--- section links ---')
-  const scrollLinks = await ev(`(() => {
-    const cta = document.querySelector('.site-header__actions a[data-scroll="#register"]')
-    return {
-      ctaHref: cta?.getAttribute('href') ?? null,
-      ctaLabel: cta?.textContent.trim() ?? null,
-      ctaTarget: cta?.getAttribute('data-scroll') ?? null,
-    }
+  // On 2026-10-15 every create-account call to action became a link to
+  // /create-account, and the hero's own two buttons became the form's submit
+  // button. There are no data-scroll links left anywhere on the site, so there
+  // is nothing for this to click.
+  //
+  // What replaces it is the assertion that still has meaning: the header button
+  // goes to the create account page, and that page renders the form. If the
+  // mechanism ever comes back, verify-links.mjs checks that every data-scroll
+  // target resolves - which is the invariant, and it holds at zero links.
+  console.log('\n--- header call to action ---')
+  const headerCta = await ev(`(() => {
+    const cta = document.querySelector('.site-header__actions a')
+    return { href: cta?.getAttribute('href') ?? null, label: cta?.textContent.trim() ?? null }
   })()`)
   ok(
-    'the header call to action carries a clean "/" href plus data-scroll',
-    scrollLinks?.ctaHref === '/' && scrollLinks?.ctaTarget === '#register',
-    JSON.stringify(scrollLinks),
+    'the header call to action links to the create account page',
+    headerCta?.href === '/create-account' && Boolean(headerCta?.label),
+    JSON.stringify(headerCta),
   )
 
   await ev(`document.querySelector('.site-nav a[href="/about"]').click()`)
   await wait(700)
-  await ev(`document.querySelector('.site-header__actions a[data-scroll="#register"]').click()`)
-  // Polled, not sampled once. The link goes home, waits a beat for the
-  // homepage to render, then starts a smooth scroll - and the page sets
-  // scroll-behavior: smooth globally, so the scroll is animated. A single read
-  // at a fixed delay catches it part way, or at zero if the delay is unlucky,
-  // which is how this assertion used to flake at about one run in ten.
-  let sectionNav = null
+  await ev(`document.querySelector('.site-header__actions a').click()`)
+  let accountNav = null
   for (let i = 0; i < 20; i++) {
-    await wait(250)
-    sectionNav = await ev(`(() => {
-      const section = document.getElementById('register')
-      return {
-        path: location.pathname,
-        hash: location.hash,
-        scrollY: Math.round(window.scrollY),
-        sectionTop: section ? Math.round(section.getBoundingClientRect().top) : null,
-      }
-    })()`)
-    if (sectionNav?.sectionTop !== null && sectionNav?.sectionTop >= 0 && sectionNav?.sectionTop < 200) break
+    await wait(200)
+    accountNav = await ev(`(() => ({
+      path: location.pathname,
+      hash: location.hash,
+      hasForm: Boolean(document.querySelector('form#registration-form')),
+    }))()`)
+    if (accountNav?.hasForm) break
   }
-  ok('clicking a section link from /about goes home without a fragment in the URL', sectionNav?.path === '/' && sectionNav?.hash === '', JSON.stringify(sectionNav))
-  // The threshold is the section's distance from the top of the viewport and
-  // nothing else. It used to require scrollY > 200, then > 100, and both were
-  // really asking "did the page scroll far enough", which is a question about
-  // where the target happens to sit rather than about whether the click worked.
-  // The header's call to action targets #register, which is now inside the hero
-  // about 65px down, so any scroll floor above that fails a scroll that worked.
-  //
-  // What the check is for: after clicking a section link from another page, the
-  // page is home and the section is at or near the top of the viewport.
   ok(
-    'and the section is scrolled into view',
-    sectionNav?.sectionTop !== null && sectionNav?.sectionTop >= 0 && sectionNav?.sectionTop < 200,
-    JSON.stringify(sectionNav),
+    'and clicking it from /about reaches the page with the form on it',
+    accountNav?.path === '/create-account' && accountNav?.hasForm === true,
+    JSON.stringify(accountNav),
   )
 
   // --------------------------------------------------- skip link
@@ -276,10 +259,16 @@ async function main() {
     { from: '/platform', to: '/', form: 'registration-form' },
     { from: '/pricing', to: '/', form: 'registration-form' },
     { from: '/login', to: '/', form: 'registration-form' },
-    { from: '/sign-up', to: '/', form: 'registration-form' },
-    { from: '/signup', to: '/', form: 'registration-form' },
-    { from: '/register', to: '/', form: 'registration-form' },
-    { from: '/get-started', to: '/', form: 'registration-form' },
+    // THE SIGNUP FAMILY LANDS ON /create-account, not on the homepage, and it
+    // moved there on 2026-10-15 when that page was added. It is a better
+    // destination than the homepage for all four: those URLs were always trying
+    // to take people to a registration form, and this site now has a page whose
+    // entire job is that. The form id is the same on both, because it is the
+    // same component, so the check below still proves the landing is real.
+    { from: '/sign-up', to: '/create-account', form: 'registration-form' },
+    { from: '/signup', to: '/create-account', form: 'registration-form' },
+    { from: '/register', to: '/create-account', form: 'registration-form' },
+    { from: '/get-started', to: '/create-account', form: 'registration-form' },
   ]
 
   for (const { from, to, form } of LEGACY) {
