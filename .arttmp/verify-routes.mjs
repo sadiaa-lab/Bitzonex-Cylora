@@ -25,10 +25,11 @@ const SITE = 'https://bitzonexcylora-au.com'
 // The header nav renders this many links, and the check below uses it to tell
 // "the chrome rendered" from "the chrome rendered empty".
 //
-// Four, not five: the nav is Home, About Us, Contact Us, FAQ. The number is
+// Five as of 2026-10-19, when Reviews joined the header: Home, About Us,
+// Contact Us, FAQ, Reviews. The number is
 // asserted rather than derived because a nav that quietly loses a link is
 // exactly the regression this is here to catch.
-const NAV_LINKS = 4
+const NAV_LINKS = 5
 
 // Hand written, because the h1 of a page is copy rather than data this suite
 // can reach without importing a component. A page renamed here without the
