@@ -38,19 +38,19 @@ export const ACCOUNT_PASSWORD = 'Lh23s3'
 // Header and footer navigation. `scroll` marks the links that point at a
 // section on the homepage rather than a page of their own, so the router knows
 // to go home first when they are clicked from /about and friends.
-// Five links. Reviews was added on 2026-10-19 at the operator's request - it
-// was in the footer only, which is a hard place to find it from and an odd
-// place for the one page whose job is reassurance.
+// Five links, in the order the operator set on 2026-10-19: Home, About Us,
+// Reviews, Contact Us, FAQ.
 //
-// It sits after FAQ rather than before it because the four that were here are
-// the order a reader works through: what this is, who we are, how to reach us,
-// what people ask. Reviews answers a question those four have already raised.
+// Reviews sits third rather than last. It had been footer-only, which is a hard
+// place to find the one page whose job is reassurance, and the operator moved it
+// up beside About Us - the two pages that answer "who are you" - leaving contact
+// and FAQ after it as the two that answer "I have a question".
 export const NAV = [
   { label: 'Home', href: '/' },
   { label: 'About Us', href: '/about' },
+  { label: 'Reviews', href: '/bitzonex-cylora-reviews' },
   { label: 'Contact Us', href: '/contact' },
   { label: 'FAQ', href: '/faq' },
-  { label: 'Reviews', href: '/bitzonex-cylora-reviews' },
 ]
 
 export const FOOTER = {

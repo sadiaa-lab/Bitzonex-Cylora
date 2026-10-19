@@ -90,7 +90,7 @@ async function main() {
   const nav = await ev(`[...document.querySelectorAll('.site-nav a')].map((a) => a.textContent.trim())`)
   ok(
     'the nav carries the five expected links in order',
-    JSON.stringify(nav) === JSON.stringify(['Home', 'About Us', 'Contact Us', 'FAQ', 'Reviews']),
+    JSON.stringify(nav) === JSON.stringify(['Home', 'About Us', 'Reviews', 'Contact Us', 'FAQ']),
     JSON.stringify(nav),
   )
 
