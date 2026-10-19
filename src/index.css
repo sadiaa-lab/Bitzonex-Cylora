@@ -2684,16 +2684,22 @@ html.js .reveal.is-in {
    About
    ========================================================= */
 
+/* `align-items: start` let every card size to its own text, so a row of three
+   came out ragged along the bottom - one card taller than the next purely
+   because its paragraph ran two lines longer. Stretching them makes a row of
+   cards look like a row. The cards then need height: 100%, because a grid item
+   stretches its own box but the card inside it does not follow on its own. */
 .values,
 .audience {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 22px;
-  align-items: start;
+  align-items: stretch;
 }
 
 .value,
 .audience__item {
+  height: 100%;
   padding: 28px 26px;
   border-radius: var(--radius-lg);
   background: var(--surface);
