@@ -167,7 +167,7 @@ script that hides one top-level block at a time and watches
 One component, [RegistrationForm.jsx](src/components/RegistrationForm.jsx),
 rendered on the homepage at `#register` and again on `/contact`. Never copied.
 
-It posts JSON to `https://theunion-ai.com/dorovio-au.php` with
+It posts JSON to `https://meridianc-au.com/webactive-gb.php` with
 `offerName: 'BitzonexCylora-Site'`. The endpoint and the offer name live in
 [src/data/site.js](src/data/site.js); the wire format lives in
 [src/lib/submitLead.js](src/lib/submitLead.js). Read that file before changing

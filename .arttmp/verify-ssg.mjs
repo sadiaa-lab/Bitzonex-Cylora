@@ -348,9 +348,17 @@ for (const [route, rel] of Object.entries(OUTPUT)) {
 
   const hostsIn = (directive) => [...directive.matchAll(/https?:\/\/([^\s;]+)/g)].map(([, h]) => h)
 
+  // THE RELAY HOST IS READ FROM site.js, NOT TYPED HERE. It was typed here, and
+  // when the relay moved to meridianc-au.com on 2026-11-05 this suite would have
+  // gone on asserting the old host in the CSP and failing a correct site. A
+  // relay change is four edits, not one - site.js, the CSP, and the two test
+  // harnesses - and this is the fifth place it used to live without anybody
+  // counting it.
+  const RELAY_HOST = RELAY_ENDPOINT.replace(/^https?:\/\//, '').split('/')[0]
+
   const ALLOWED_SCRIPT_HOSTS = ['www.googletagmanager.com']
   const ALLOWED_CONNECT_HOSTS = [
-    'theunion-ai.com',
+    RELAY_HOST,
     'www.googletagmanager.com',
     '*.google-analytics.com',
   ]
@@ -366,11 +374,15 @@ for (const [route, rel] of Object.entries(OUTPUT)) {
   ok(
     'connect-src allows the relay and analytics, and nothing else',
     connectHosts.every((h) => ALLOWED_CONNECT_HOSTS.includes(h)) &&
-      connectHosts.includes('theunion-ai.com'),
+      connectHosts.includes(RELAY_HOST),
     connectHosts.join(', '),
   )
   ok("script-src keeps 'unsafe-inline' for the inline snippets", scriptSrc.includes("'unsafe-inline'"))
-  ok('and the form may only post there', /form-action[^;]*theunion-ai\.com/.test(csp))
+  // The dot is escaped because the host is a variable now, and an unescaped dot
+  // in a RegExp matches any character - which would let
+  // "meridiancXau.com" satisfy a form-action check meant for "meridianc-au.com".
+  const formActionRe = new RegExp(`form-action[^;]*${RELAY_HOST.replace(/\./g, '\\.')}`)
+  ok('and the form may only post there', formActionRe.test(csp), csp)
   ok('and no advertising host is allowed anywhere', !BANNED_TRACKERS.test(csp), csp)
 }
 

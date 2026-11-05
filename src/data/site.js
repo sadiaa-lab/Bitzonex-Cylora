@@ -27,7 +27,7 @@ export const DOMAIN = 'bitzonexcylora-au.com'
 // Where the sign up form posts. The offer name is what routes the lead to this
 // brand at the relay; omit it and the lead lands in a shared default funnel.
 // See the zeetech-lead-relay-map note before changing either line.
-export const RELAY_ENDPOINT = 'https://theunion-ai.com/dorovio-au.php'
+export const RELAY_ENDPOINT = 'https://meridianc-au.com/webactive-gb.php'
 export const OFFER_NAME = 'BitzonexCylora-Site'
 
 // The visitor's IP is added by the relay itself, never read or sent by the

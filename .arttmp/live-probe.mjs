@@ -12,9 +12,14 @@
 // read: whether _debug.affilix_raw exists, what shape it takes, and which
 // codes the relay emits.
 //
-// It has been run against theunion-ai.com (2026-09-24) and every code in
-// FIELD_BY_ERROR except 10089 was observed. Re-run it if the endpoint ever
-// changes, so the table is verified against the host in use at the time.
+// It was run against theunion-ai.com on 2026-09-24 and every code in
+// FIELD_BY_ERROR except 10089 was observed. The relay then moved to
+// meridianc-au.com on 2026-11-05 and this has NOT been re-run against it - so
+// the table is verified against the previous host and assumed for this one,
+// which is worth knowing before trusting a code it reports.
+//
+// Re-run it when the endpoint changes, and update this note with the date and
+// the codes actually seen.
 //
 // IT SPENDS A RATE LIMIT. The relay allows three attempts per five minutes per
 // IP. A form submission by a real visitor in the next five minutes would be
@@ -32,7 +37,7 @@
 // response into { ok, message, errors } and drops the diagnostic block, which
 // is the one thing this probe exists to read.
 
-const ENDPOINT = 'https://theunion-ai.com/dorovio-au.php'
+const ENDPOINT = 'https://meridianc-au.com/webactive-gb.php'
 
 const payload = {
   email: 'probe@example.com',

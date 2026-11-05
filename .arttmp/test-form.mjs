@@ -16,7 +16,7 @@ import { spawn } from 'node:child_process'
 const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe'
 const PORT = 9342
 const URL = process.argv[2] || 'http://localhost:4180/'
-const ENDPOINT = 'https://theunion-ai.com/dorovio-au.php'
+const ENDPOINT = 'https://meridianc-au.com/webactive-gb.php'
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 
