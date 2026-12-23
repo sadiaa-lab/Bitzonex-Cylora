@@ -46,7 +46,10 @@ const nextConfig = {
   // It is still experimental in Next, which is why the audit asserts the CSS
   // actually shipped rather than trusting this flag - see the stylesheet checks
   // in .arttmp/verify-ssg.mjs, which now read the inlined block.
-  experimental: { inlineCss: true },
+  //
+  // agentUpgrade records the security upgrade path taken on 2026-12-23
+  // (16.4.1 -> 16.5.3, the published security advisory fix).
+  experimental: { inlineCss: true, agentUpgrade: 'security' },
 }
 
 export default nextConfig
