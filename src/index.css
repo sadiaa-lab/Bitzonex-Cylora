@@ -4323,6 +4323,14 @@ html.js .reveal.is-in {
     display: none;
   }
 
+  /* The 28% width is the desktop table's first column, and it survives the
+     stack: `.compare tbody th` outranks the `.compare th` width reset that
+     precedes it, so the gray header band rendered 28% wide with the row label
+     hanging out of the gray background. Full width is what a card header is. */
+  .compare tbody th {
+    width: 100%;
+  }
+
   .compare tbody tr {
     margin-bottom: 14px;
     border-radius: var(--radius-lg);
