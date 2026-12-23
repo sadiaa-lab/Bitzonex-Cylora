@@ -6,9 +6,9 @@
 // notices.
 //
 // Also covers reduced motion (the failure mode where content stays invisible)
-// and the phone country select. That control is a real <select> here rather
-// than the div based dropdown the sibling sites build, so its contract is the
-// platform's country list rather than a hand written one.
+// and the phone country picker: a trigger button plus a hand written listbox,
+// built to show a flag in every row (something the OS drawn native select
+// popup cannot do) and to stay inside the form on small screens.
 //
 //   node .arttmp/verify-a11y.mjs [baseUrl]
 import { spawn } from 'node:child_process'
@@ -466,69 +466,131 @@ async function main() {
 
   await send('Emulation.setEmulatedMedia', { features: [] })
 
-  // ------------------------------------------- phone country select
+  // ------------------------------------------- phone country picker
   //
-  // The picker here is a native <select>, stretched invisibly across the flag
-  // and dial code. The list itself is the platform's - it opens, filters and
-  // highlights without any help - so what is worth asserting is the contract
-  // around it: the control exists, is named, carries every country, is
-  // reachable from the keyboard, and repaints the field when its value
-  // changes.
-  console.log('\n--- phone country select ---')
+  // The picker is a trigger button plus a real listbox. The native <select> it
+  // replaced was swapped out on 2026-12-23 because the OS drawn popup shows no
+  // flags in its options and positions itself off the right side of the form
+  // on small screens - neither is fixable from markup. The contract worth
+  // asserting is the one the listbox now carries: the control exists, is
+  // named, lists every country with a flag in each row, is reachable from the
+  // keyboard, opens and closes, and repaints the field when a country is
+  // chosen.
+  console.log('\n--- phone country picker ---')
   await send('Page.navigate', { url: `${BASE}/` })
   await wait(2200)
 
-  const selectState = await evaluate(`(() => {
-    const el = document.querySelector('.phone__native')
+  const pickerState = await evaluate(`(() => {
+    const el = document.querySelector('.phone__trigger')
     return {
       exists: Boolean(el),
       label: el?.getAttribute('aria-label') ?? null,
-      count: el?.options.length ?? 0,
-      value: el?.value ?? null,
+      hasPopup: el?.getAttribute('aria-haspopup') ?? null,
+      expanded: el?.getAttribute('aria-expanded') ?? null,
       tabIndex: el?.tabIndex ?? null,
     }
   })()`)
 
-  check('the country select exists', selectState.exists)
+  check('the country picker exists', pickerState.exists)
   check(
-    'the select carries an accessible name',
-    selectState.label === 'Country dialling code',
-    String(selectState.label),
+    'the picker carries an accessible name',
+    pickerState.label === 'Country dialling code',
+    String(pickerState.label),
   )
-  check('the select carries every country (242 options)', selectState.count === 242, `${selectState.count} option(s)`)
+  check(
+    'the picker declares itself a closed listbox',
+    pickerState.hasPopup === 'listbox' && pickerState.expanded === 'false',
+    JSON.stringify(pickerState),
+  )
 
   // Keyboard reachability: it is in the tab order and takes focus itself.
-  await evaluate(`document.querySelector('.phone__native')?.focus()`)
+  await evaluate(`document.querySelector('.phone__trigger')?.focus()`)
   check(
-    'the select is reachable by keyboard',
-    selectState.tabIndex >= 0
-      && (await evaluate(`document.activeElement === document.querySelector('.phone__native')`)),
+    'the picker is reachable by keyboard',
+    pickerState.tabIndex >= 0
+      && (await evaluate(`document.activeElement === document.querySelector('.phone__trigger')`)),
   )
 
   // The timezone override above is Australia/Sydney, so the field should have
   // started on AU without any network lookup.
   check(
     'the field starts on Australia (the timezone hint, not an IP lookup)',
-    selectState.value === 'AU'
-      && (await evaluate(`document.querySelector('.phone__dial')?.textContent?.trim()`)) === '+61'
+    (await evaluate(`document.querySelector('.phone__dial')?.textContent?.trim()`)) === '+61'
       && (await evaluate(`document.getElementById('phone')?.placeholder`)) === '412 345 678',
-    JSON.stringify(selectState),
   )
   check(
     'the flag shown is the AU one, decorative (alt="")',
-    (await evaluate(`document.querySelector('.phone__flag')?.getAttribute('src')`)) === '/flags/au.svg'
-      && (await evaluate(`document.querySelector('.phone__flag')?.getAttribute('alt')`)) === '',
+    (await evaluate(`document.querySelector('.phone__prefix > .phone__flag')?.getAttribute('src')`)) === '/flags/au.svg'
+      && (await evaluate(`document.querySelector('.phone__prefix > .phone__flag')?.getAttribute('alt')`)) === '',
   )
 
-  // Choosing a country repaints the prefix and the hint. A native setter call
-  // plus a bubbling change event is what a real interaction looks like to
-  // React.
+  // Opening the menu: every country listed, each row carrying a flag.
+  await evaluate(`document.querySelector('.phone__trigger').click()`)
+  await wait(250)
+  const menuState = await evaluate(`(() => ({
+    options: document.querySelectorAll('.phone__menu [role="option"]').length,
+    expanded: document.querySelector('.phone__trigger').getAttribute('aria-expanded'),
+    labelled: document.querySelector('.phone__menu').getAttribute('aria-label'),
+    hasActiveDesc: Boolean(document.querySelector('.phone__trigger').getAttribute('aria-activedescendant')),
+    rowFlags: document.querySelectorAll('.phone__menu [role="option"] .phone__flag').length,
+    firstFlag: document.querySelector('.phone__menu [role="option"] .phone__flag')?.getAttribute('src') ?? null,
+  }))()`)
+  check('the menu lists every country (242 options)', menuState.options === 242, `${menuState.options} option(s)`)
+  check(
+    'the menu is labelled and the trigger reports it open',
+    menuState.expanded === 'true' && menuState.labelled === 'Country dialling code',
+    JSON.stringify(menuState),
+  )
+  check(
+    'every row in the open menu carries a flag',
+    menuState.rowFlags === 242,
+    `${menuState.rowFlags} flags in ${menuState.options} rows`,
+  )
+  check(
+    'the first row is Afghanistan with its flag',
+    menuState.firstFlag === '/flags/af.svg',
+    String(menuState.firstFlag),
+  )
+
+  // The keyboard drives the list while focus stays on the trigger. The state
+  // update lands after the event loop, so the read is a separate round trip
+  // rather than the same expression as the dispatch.
+  const descBefore = await evaluate(`document.querySelector('.phone__trigger').getAttribute('aria-activedescendant')`)
+  await evaluate(`document.querySelector('.phone__trigger').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))`)
+  await wait(200)
+  const descAfter = await evaluate(`document.querySelector('.phone__trigger').getAttribute('aria-activedescendant')`)
+  check(
+    'ArrowDown moves the keyboard highlight and the trigger reports it',
+    Boolean(descBefore) && Boolean(descAfter) && descAfter !== descBefore,
+    `before: ${descBefore}, after: ${descAfter}`,
+  )
+
+  // Escape closes the menu.
+  await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`)
+  await wait(150)
+  check(
+    'Escape closes the menu',
+    (await evaluate(`document.querySelector('.phone__trigger').getAttribute('aria-expanded')`)) === 'false',
+  )
+
+  // A pointer outside the field closes the menu too.
+  await evaluate(`document.querySelector('.phone__trigger').click()`)
+  await wait(150)
+  await evaluate(`document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))`)
+  await wait(150)
+  check(
+    'a pointer outside the field closes the menu',
+    (await evaluate(`document.querySelector('.phone__trigger').getAttribute('aria-expanded')`)) === 'false',
+  )
+
+  // Choosing a country repaints the prefix and the hint.
   const chooseCountry = async (iso) => {
+    await evaluate(`document.querySelector('.phone__trigger').click()`)
+    await wait(200)
     await evaluate(`(() => {
-      const el = document.querySelector('.phone__native')
-      const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set
-      setter.call(el, ${JSON.stringify(iso)})
-      el.dispatchEvent(new Event('change', { bubbles: true }))
+      const opt = document.querySelector('.phone__opt[data-code=${JSON.stringify(iso)}]')
+      if (!opt) return 'missing option'
+      opt.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
       return true
     })()`)
     await wait(300)
@@ -551,8 +613,8 @@ async function main() {
   )
   check(
     'the flag follows the selection',
-    (await evaluate(`document.querySelector('.phone__flag')?.getAttribute('src')`)) === '/flags/ca.svg',
-    String(await evaluate(`document.querySelector('.phone__flag')?.getAttribute('src')`)),
+    (await evaluate(`document.querySelector('.phone__prefix > .phone__flag')?.getAttribute('src')`)) === '/flags/ca.svg',
+    String(await evaluate(`document.querySelector('.phone__prefix > .phone__flag')?.getAttribute('src')`)),
   )
 
   // ------------------------------------------------- pasted international

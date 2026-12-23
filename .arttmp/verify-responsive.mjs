@@ -221,6 +221,38 @@ async function main() {
         `${route} @ ${w}: the page does not widen the viewport`,
         (audit.vw ?? w) === w ? [] : [`viewport is ${audit.vw}px, asked for ${w}px`],
       )
+
+      // The open country menu, on the two form pages at phone widths. The OS
+      // drawn native select it replaced used to open past the right edge of
+      // the form here, so the menu's own box is measured against both the
+      // viewport and the form it belongs to.
+      if ((route === '/' || route === '/contact') && w <= 414) {
+        await ev(`document.querySelector('.phone__trigger')?.click()`)
+        await wait(300)
+        const menu = await ev(`(() => {
+          const el = document.querySelector('.phone__menu')
+          if (!el) return null
+          const r = el.getBoundingClientRect()
+          const form = el.closest('form')?.getBoundingClientRect() ?? null
+          return {
+            left: Math.round(r.left),
+            right: Math.round(r.right),
+            vw: window.innerWidth,
+            formLeft: form ? Math.round(form.left) : null,
+            formRight: form ? Math.round(form.right) : null,
+            insideViewport: r.left >= -1 && r.right <= window.innerWidth + 1,
+            insideForm: form ? r.right <= form.right + 1 && r.left >= form.left - 1 : null,
+          }
+        })()`)
+        report(
+          `${route} @ ${w}: the open country menu stays inside the viewport and the form`,
+          menu && menu.insideViewport && menu.insideForm !== false
+            ? []
+            : [`menu box: ${JSON.stringify(menu)}`],
+        )
+        await ev(`document.querySelector('.phone__trigger')?.click()`)
+        await wait(150)
+      }
     }
   }
 

@@ -2221,12 +2221,14 @@ html.js .reveal.is-in {
 /* ---- Phone field ---- */
 
 .phone {
+  position: relative;
   display: flex;
   align-items: stretch;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--canvas);
-  overflow: hidden;
+  /* overflow was hidden here to round the inner corners; that is what the two
+     child radii below now do, and hidden would clip the open country menu. */
   transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
 }
 
@@ -2244,6 +2246,7 @@ html.js .reveal.is-in {
   flex: none;
   padding: 0 12px;
   border-right: 1px solid var(--line);
+  border-radius: var(--radius) 0 0 var(--radius);
   background: var(--brand-50);
 }
 
@@ -2265,10 +2268,10 @@ html.js .reveal.is-in {
   color: var(--brand-500);
 }
 
-/* The real control: a native select stretched invisibly over the prefix. That
-   keeps the whole thing keyboard navigable, hands a phone the native country
-   list, and gets its accessible name for free. */
-.phone__native {
+/* The real control: an invisible button stretched over the prefix, where the
+   native select used to sit, so the whole flag area is one tap target. The
+   keyboard focus ring comes from .phone:focus-within, same as for the input. */
+.phone__trigger {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -2276,6 +2279,10 @@ html.js .reveal.is-in {
   opacity: 0;
   cursor: pointer;
   font-size: 16px;
+}
+
+.phone__caret.is-open {
+  transform: rotate(180deg);
 }
 
 .phone__input {
@@ -2287,11 +2294,75 @@ html.js .reveal.is-in {
   font-size: 0.95rem;
   font-family: inherit;
   color: var(--ink);
+  border-radius: 0 var(--radius) var(--radius) 0;
 }
 
 .phone__input:focus {
   outline: none;
   box-shadow: none !important;
+}
+
+/* The country menu. Anchored to the field's right edge, never to the left of
+   it and never wider than the viewport less the page's own padding, so on a
+   320px phone it still sits entirely inside the form instead of hanging off
+   the right side, which is what the OS drawn popup did. */
+.phone__menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 60;
+  width: min(320px, calc(100vw - 32px));
+  max-height: min(340px, 55vh);
+  overflow-y: auto;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 18px 44px rgba(15, 23, 42, 0.18);
+}
+
+/* The per-breakpoint width cap lives in the component, not here: at open time
+   PhoneField measures the space between the field's right edge and the form's
+   left edge and sets max-width to it, so the menu can never hang past the form
+   on any screen. This is the one thing the OS drawn popup could not do. */
+
+.phone__opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.92rem;
+  color: var(--ink);
+}
+
+.phone__opt:hover {
+  background: var(--brand-50);
+}
+
+.phone__opt.is-selected {
+  background: var(--brand-50);
+  font-weight: 650;
+}
+
+.phone__opt-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.phone__opt-dial {
+  margin-left: auto;
+  flex: none;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.phone__opt.is-selected .phone__opt-dial {
+  color: var(--brand-700);
 }
 
 /* =========================================================
@@ -4267,15 +4338,22 @@ html.js .reveal.is-in {
     background: var(--brand-50);
   }
 
+  /* Each value row becomes a two column line: the column label on the left,
+     the value on the right. Stacking the value under the label left the whole
+     right half of the card empty for the short values this table holds. */
   .compare tbody td {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
     padding: 12px 18px;
     border-bottom: 1px solid var(--line-soft);
   }
 
   .compare tbody td::before {
     content: attr(data-label);
-    display: block;
-    margin-bottom: 3px;
+    flex: none;
+    margin-bottom: 0;
     color: var(--muted);
     font-size: 0.72rem;
     font-weight: 700;

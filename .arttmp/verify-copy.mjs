@@ -313,7 +313,7 @@ function main() {
   //
   // Scoped to /images/, which is where the content photographs live. The flag
   // inside the phone field is served from /flags/ and carries alt="" on
-  // purpose: it is decoration beside a real <select> that already announces
+  // purpose: it is decoration beside a trigger button that already announces
   // "Country dialling code", so giving it a label would make a screen reader
   // say the same thing twice. Requiring a non empty alt on every <img> would
   // force that one to regress.
