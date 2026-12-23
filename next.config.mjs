@@ -49,7 +49,11 @@ const nextConfig = {
   //
   // agentUpgrade records the security upgrade path taken on 2026-12-23
   // (16.4.1 -> 16.5.3, the published security advisory fix).
-  experimental: { inlineCss: true, agentUpgrade: 'security' },
+  //
+  // reactCompiler: the compiler inlines memoisation and trims the React
+  // runtime, which is the one part of the client bundle this site can shed
+  // without dropping hydration (the form and the menus need it).
+  experimental: { inlineCss: true, agentUpgrade: 'security', reactCompiler: true },
 }
 
 export default nextConfig

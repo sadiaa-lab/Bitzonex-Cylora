@@ -19,13 +19,17 @@ export default function PageHero({ eyebrow, title, lead, children, image, points
     <section className={`page-hero${hasImage ? '' : ' page-hero--center'}`}>
       <div className={`container${hasImage ? '' : ' page-hero__wrap'}`}>
         <div className={hasImage ? 'page-hero__grid' : undefined}>
+          {/* No .reveal on the page hero, for the same reason as the homepage
+              hero: the h1 here is this page's LCP element, and the hydration
+              gated fade is what made it paint late. The sections below the
+              hero keep their scroll reveal. */}
           <div className="page-hero__copy">
-            {eyebrow ? <p className="eyebrow reveal">{eyebrow}</p> : null}
-            <h1 className="page-hero__title reveal">{title}</h1>
-            {lead ? <p className="page-hero__lead reveal">{lead}</p> : null}
+            {eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}
+            <h1 className="page-hero__title">{title}</h1>
+            {lead ? <p className="page-hero__lead">{lead}</p> : null}
 
             {points?.length ? (
-              <ul className="page-hero__points reveal">
+              <ul className="page-hero__points">
                 {points.map((point) => (
                   <li key={point}>
                     <Check size={15} />
@@ -36,7 +40,7 @@ export default function PageHero({ eyebrow, title, lead, children, image, points
             ) : null}
 
             {cta ? (
-              <div className="page-hero__cta reveal">
+              <div className="page-hero__cta">
                 <a
                   className="btn btn--primary btn--lg"
                   href={cta.scroll ? '/' : cta.href}
@@ -52,7 +56,7 @@ export default function PageHero({ eyebrow, title, lead, children, image, points
           </div>
 
           {hasImage ? (
-            <div className="page-hero__figure reveal">
+            <div className="page-hero__figure">
               <Photo src={image.src} alt={image.alt} width="1000" height="750" priority />
             </div>
           ) : null}

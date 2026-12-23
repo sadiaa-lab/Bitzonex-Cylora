@@ -29,12 +29,16 @@ export default function Hero() {
           separate it from the white sections below it. */}
 
       <div className="container hero__grid">
+        {/* The hero carries no .reveal classes: the headline is the LCP element,
+            and gating it behind hydration plus a 0.6s observer driven fade is
+            what pushed LCP to 4s on phones. The hero paints with the first
+            frame; every section below keeps its scroll reveal. */}
         <div className="hero__copy">
-          <p className="hero__badge reveal">{HERO.badge}</p>
-          <h1 className="hero__title reveal">{HERO.title}</h1>
-          <p className="hero__lead reveal">{HERO.lead}</p>
+          <p className="hero__badge">{HERO.badge}</p>
+          <h1 className="hero__title">{HERO.title}</h1>
+          <p className="hero__lead">{HERO.lead}</p>
 
-          <ul className="hero__points reveal">
+          <ul className="hero__points">
             {HERO.points.map((point) => (
               <li key={point}>
                 <Check size={16} />
@@ -44,7 +48,7 @@ export default function Hero() {
           </ul>
         </div>
 
-        <div className="hero__aside reveal">
+        <div className="hero__aside">
           {/* id="register" is on the form's own wrapper rather than on the
               section, so a call to action at the foot of the page lands on the
               fields rather than on the top of the hero.
