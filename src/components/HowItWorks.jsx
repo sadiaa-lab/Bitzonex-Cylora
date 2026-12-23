@@ -36,7 +36,15 @@ export default function HowItWorks() {
         </ol>
 
         <div className="steps__cta reveal">
-          <a className="btn btn--primary btn--lg" href={HOW_IT_WORKS.cta.href}>
+          {/* The campaign CTA: the one button on the page that opens the 360
+              funnel. External, so it opens in a new tab; the rel pair is what
+              keeps the new tab from seeing window.opener. */}
+          <a
+            className="btn btn--primary btn--lg"
+            href={HOW_IT_WORKS.cta.href}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             {HOW_IT_WORKS.cta.label}
             <ArrowRight size={18} />
           </a>

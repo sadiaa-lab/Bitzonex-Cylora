@@ -14,11 +14,13 @@ import { ACCOUNT_PASSWORD, OFFER_NAME, RELAY_ENDPOINT } from '../data/site.js'
 // visitor typed. Send JSON or the form is broken in a way that only shows up
 // in production.
 //
-// SIX KEYS GO OUT. The relay adds `ip` itself from the connection, so it is
+// NINE KEYS GO OUT. The relay adds `ip` itself from the connection, so it is
 // never read or sent here. `password` is the template constant every site
 // built on this template ships in its public bundle; it is not a secret.
 // `offerName` is what routes the lead to this brand, and omitting it drops
-// the lead into a shared default funnel instead.
+// the lead into a shared default funnel instead. `custom1`..`custom3` are the
+// campaign fields (visitor domain, exact page URL, campaign marker) and are
+// read from window.location at submit time.
 //
 // FAILURE HAS TWO FLAVOURS and the visitor is told different things for each:
 // a 2xx carrying status "error" is the relay rejecting what was typed, so
@@ -48,6 +50,14 @@ const REJECTED = 'Something went wrong. Please check your details and try again.
  * @returns {Promise<{ok: true} | {ok: false, message: string}>}
  */
 export async function submitLead({ firstName, lastName, email, phone }, signal) {
+  // The campaign fields are read here, at submit time, not when the module
+  // loads. Reading them at load time would freeze the first page the visitor
+  // opened into every submission that followed, so a lead from /faq would be
+  // attributed to the homepage. The guard exists for the prerender, where
+  // window is undefined and the form cannot be submitted anyway.
+  const custom1 = typeof window !== 'undefined' ? window.location.hostname : ''
+  const custom2 = typeof window !== 'undefined' ? window.location.href : ''
+
   // Built key by key rather than spread from the caller, so the wire format is
   // readable in one place and a stray form field cannot widen the payload.
   const body = {
@@ -57,6 +67,9 @@ export async function submitLead({ firstName, lastName, email, phone }, signal) 
     password: ACCOUNT_PASSWORD,
     phone: String(phone ?? '').trim(),
     offerName: OFFER_NAME,
+    custom1,
+    custom2,
+    custom3: 'a',
   }
 
   let response

@@ -353,6 +353,11 @@ async function main() {
   await setConsent(true)
   await settle()
   replyMode = 'success'
+  // Read ONCE, before the submit, so the assertions below are compared against
+  // the page the lead came from rather than /thank-you: the success navigation
+  // lands a few milliseconds after the response, which is exactly when the
+  // checks run.
+  const submitFrom = { hostname: await evaluate('location.hostname'), href: await evaluate('location.href') }
   await submit()
   const capturedCount = await requestAfterSubmit()
 
@@ -368,6 +373,9 @@ async function main() {
     /* handled by the key assertions below */
   }
   check('payload keys', Object.keys(body).sort(), [
+    'custom1',
+    'custom2',
+    'custom3',
     'email',
     'firstName',
     'lastName',
@@ -381,12 +389,23 @@ async function main() {
   check('offerName routes the lead to this brand', body.offerName, 'BitzonexCylora-Site')
   check('password constant', body.password, 'Lh23s3')
   check('phone is E.164 and trunk-free', body.phone, '+61412345678')
+  // The campaign fields are read from window.location at submit time, not when
+  // the module loaded, so they describe the page the visitor actually
+  // submitted from. Compared against the page as it was before the submit,
+  // rather than hardcoded: the audit port is chosen at runtime, and by the
+  // time these checks run the page may already be on /thank-you.
+  check('custom1 is the visitor domain', body.custom1, submitFrom.hostname)
+  check('custom2 is the exact submission URL', body.custom2, submitFrom.href)
+  check('custom3 is the campaign marker', body.custom3, 'a')
   checkThat('the visitor IP is not sent (the relay adds it)', !('ip' in body))
   checkThat(
     'content-type is JSON - the relay does not parse a form body',
     /application\/json/.test(String(req.headers?.['Content-Type'] ?? req.headers?.['content-type'] ?? '')),
     JSON.stringify(req.headers),
   )
+  // The exact wire body, printed whole so the payload can be read as the relay
+  // receives it.
+  console.log('      RAW WIRE BODY:', req.body)
   // The path is read ONCE and used for both the condition and the message.
   // Reading it twice made this check race with the navigation it was measuring:
   // the first call returned "/" because the router had not moved yet, the second
@@ -544,6 +563,7 @@ async function main() {
   await fill('email', 'ayesha@example.com')
   await fill('phone', '412345678')
   await setConsent(true)
+  const contactFrom = { hostname: await evaluate('location.hostname'), href: await evaluate('location.href') }
   await submit()
   await wait(1500)
   checkThat('the contact form sends one request', captured.length === 1, `captured ${captured.length}`)
@@ -556,6 +576,9 @@ async function main() {
     /* caught below */
   }
   check('payload keys', Object.keys(contactBody).sort(), [
+    'custom1',
+    'custom2',
+    'custom3',
     'email',
     'firstName',
     'lastName',
@@ -565,6 +588,9 @@ async function main() {
   ])
   check('offerName routes the lead to this brand', contactBody.offerName, 'BitzonexCylora-Site')
   check('phone is E.164', contactBody.phone, '+61412345678')
+  check('custom1 is the visitor domain', contactBody.custom1, contactFrom.hostname)
+  check('custom2 is the contact page URL', contactBody.custom2, contactFrom.href)
+  check('custom3 is the campaign marker', contactBody.custom3, 'a')
   // Same rule as the homepage submit above: one read, used for both the
   // condition and the message, with the path polled for rather than sampled.
   let contactPath = await pathNow()

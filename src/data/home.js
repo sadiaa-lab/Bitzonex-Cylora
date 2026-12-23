@@ -150,7 +150,12 @@ export const HOW_IT_WORKS = {
       text: 'The engine reads the markets and flags what it finds. You review the ideas, set your limits, and decide when to trade.',
     },
   ],
-  cta: { label: 'Start Step 1 Now', href: '/create-account' },
+  // The campaign CTA. On 2026-12-23 the operator pointed this one button at
+  // the vectorai360.com funnel, so it opens in a new tab and leaves the site's
+  // own signup flow untouched everywhere else. It is the ONLY button retargeted:
+  // the hero form, header, footer and every other CTA still lead to the site's
+  // own create account page.
+  cta: { label: 'Start Step 1 Now', href: 'https://vectorai360.com/' },
 }
 
 /* ------------------------------------------------------------------ */

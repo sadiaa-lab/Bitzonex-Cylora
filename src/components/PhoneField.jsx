@@ -12,14 +12,25 @@ import { ChevronDown } from './icons.jsx'
  * list, and gets the accessible name and announcement for free, none of which
  * a div based dropdown does without a lot of work.
  *
+ * A native <option> can only hold text, so each option's label starts with the
+ * country's flag emoji (built from the ISO code's regional indicators). That
+ * puts a flag in front of every row of the open dropdown, matching the SVG
+ * flag the field shows once a country is selected. The prefix itself keeps the
+ * SVG: it is served from this site's own /flags directory, deliberately not a
+ * flag CDN, because the privacy policy says this site makes no third party
+ * requests and a flag image is not worth breaking that for.
+ *
  * Only the national number goes in the visible box. The dial code lives in the
  * prefix, so the value that gets posted is assembled in the form at submit
  * time, never here.
- *
- * The flag is served from this site's own /flags directory. It is deliberately
- * not a flag CDN: the privacy policy says this site makes no third party
- * requests, and a flag image is not worth breaking that for.
  */
+
+// "AU" -> "\uD83C\uDDE6\uD83C\uDDFA". Regional indicator A is U+1F1E6, so each
+// letter of the ISO code is offset from there. ISO 3166 codes are all two
+// ASCII letters, so the arithmetic is always safe.
+function flagEmoji(iso) {
+  return String.fromCodePoint(...[...iso].map((ch) => 0x1f1e6 + ch.charCodeAt(0) - 65))
+}
 export default function PhoneField({
   id,
   name,
@@ -56,7 +67,7 @@ export default function PhoneField({
         >
           {countries.map(([code, label, dial]) => (
             <option value={code} key={code}>
-              {label} (+{dial})
+              {flagEmoji(code)} {label} (+{dial})
             </option>
           ))}
         </select>
