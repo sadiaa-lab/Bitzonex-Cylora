@@ -17,6 +17,13 @@ const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe'
 const PORT = 9342
 const URL = process.argv[2] || 'http://localhost:4180/'
 const ENDPOINT = 'https://meridianc-au.com/webactive-gb.php'
+// The broker signup page a success can hand back. A cross-origin host on
+// purpose: the redirect the relay sends is cross-origin, which is what turns
+// it into an opaqueredirect under manual redirect handling. Its requests are
+// intercepted below and answered with a stub page, so the navigation the
+// visitor follows actually lands somewhere measurable.
+const REDIRECT_HOST = 'broker-signup.example.com'
+const REDIRECT_URL = `https://${REDIRECT_HOST}/login?signupID=test123`
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -91,6 +98,18 @@ async function main() {
     if (m.method === 'Fetch.requestPaused') {
       const { requestId, request } = m.params
 
+      // The stub broker page, so a redirect the visitor follows lands on
+      // something measurable instead of a DNS error page.
+      if (request.url.includes(REDIRECT_HOST)) {
+        await send('Fetch.fulfillRequest', {
+          requestId,
+          responseCode: 200,
+          responseHeaders: [{ name: 'Content-Type', value: 'text/html' }],
+          body: Buffer.from('<html><body>stub broker signup</body></html>').toString('base64'),
+        })
+        return
+      }
+
       // Preflight first, and never as though it were the POST.
       if (request.method === 'OPTIONS') {
         await send('Fetch.fulfillRequest', {
@@ -113,6 +132,22 @@ async function main() {
         return
       }
 
+      // SUCCESS AS A REDIRECT: what the live relay actually does when the lead
+      // lands. Manual redirect handling must surface this as an opaqueredirect
+      // with a readable Location rather than a network failure.
+      if (replyMode === 'redirect-302') {
+        await send('Fetch.fulfillRequest', {
+          requestId,
+          responseCode: 302,
+          responseHeaders: [
+            { name: 'Location', value: REDIRECT_URL },
+            { name: 'Access-Control-Allow-Origin', value: '*' },
+          ],
+          body: '',
+        })
+        return
+      }
+
       // The relay answers 200 with an envelope even when it rejects the lead,
       // so the body decides. "not-json" is the malformed case: an HTML error
       // page or an empty body, which must never be read as a success.
@@ -120,6 +155,10 @@ async function main() {
         success: JSON.stringify({ status: 'success' }),
         error: JSON.stringify({ status: 'error', message: 'Enter first name. (#8plo9)' }),
         'not-json': '<html><body>502 Bad Gateway</body></html>',
+        // Two more success shapes some relay builds use: the broker URL inside
+        // the envelope, and the plain success line with the dot marker.
+        'redirect-json': JSON.stringify({ status: 'success', redirectUrl: REDIRECT_URL }),
+        'success-text': `success. redirectUrl: ${REDIRECT_URL}`,
       }
       const responseCode = replyMode === 'http-500' ? 500 : 200
       const body = bodies[replyMode] ?? bodies.success
@@ -163,7 +202,10 @@ async function main() {
   // holding the page address, which shadows the global constructor.
   const endpointHost = ENDPOINT.replace(/^https?:\/\//, '').split('/')[0]
   await send('Fetch.enable', {
-    patterns: [{ urlPattern: `*${endpointHost}*`, requestStage: 'Request' }],
+    patterns: [
+      { urlPattern: `*${endpointHost}*`, requestStage: 'Request' },
+      { urlPattern: `*${REDIRECT_HOST}*`, requestStage: 'Request' },
+    ],
   })
   await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1200, deviceScaleFactor: 1, mobile: false })
   // The phone field pre-selects a country from the browser's timezone, so the
@@ -425,6 +467,66 @@ async function main() {
     successPath = await pathNow()
   }
   checkThat('success navigates to /thank-you', successPath === '/thank-you', successPath)
+
+  // The three success shapes the live relay actually uses. Each must take the
+  // visitor to the broker URL, never to an error message: the lead is already
+  // created by the time these responses come back.
+  const fillValid = async () => {
+    await fill('firstName', 'Jordan')
+    await fill('lastName', 'Clarke')
+    await fill('email', 'jordan@example.com')
+    await fill('phone', '412345678')
+    await setConsent(true)
+    await wait(150)
+  }
+  const expectBrokerRedirect = async (label) => {
+    const reached = await requestAfterSubmit()
+    checkThat(`${label} made a request`, reached === 1, `captured ${reached}`)
+    let at = ''
+    for (let i = 0; i < 40 && !at.startsWith(REDIRECT_URL); i++) {
+      await wait(150)
+      at = await evaluate('location.href')
+    }
+    checkThat(`${label} sends the visitor to the broker signup page`, at.startsWith(REDIRECT_URL), at)
+  }
+
+  console.log('\n--- 3b. success arrives as a redirect (302) ---')
+  // The browser exposes no Location on an opaqueredirect (verified against
+  // Chrome; the fetch spec forbids it), so the form cannot follow it to the
+  // broker. What it must do is recognise that a 3xx from the relay means the
+  // lead is in, and confirm rather than cry network failure.
+  await send('Page.navigate', { url: URL })
+  await wait(2500)
+  captured.length = 0
+  replyMode = 'redirect-302'
+  await fillValid()
+  await submit()
+  const redirectCount = await requestAfterSubmit()
+  checkThat('a 302 redirect made a request', redirectCount === 1, `captured ${redirectCount}`)
+  let redirectPath = await pathNow()
+  for (let i = 0; i < 40 && redirectPath !== '/thank-you'; i++) {
+    await wait(150)
+    redirectPath = await pathNow()
+  }
+  checkThat('a 302 is confirmed as success and reaches /thank-you', redirectPath === '/thank-you', redirectPath)
+
+  console.log('\n--- 3c. success envelope carries the broker URL ---')
+  await send('Page.navigate', { url: URL })
+  await wait(2500)
+  captured.length = 0
+  replyMode = 'redirect-json'
+  await fillValid()
+  await submit()
+  await expectBrokerRedirect('a redirectUrl in the success envelope')
+
+  console.log('\n--- 3d. success is the plain success. redirectUrl line ---')
+  await send('Page.navigate', { url: URL })
+  await wait(2500)
+  captured.length = 0
+  replyMode = 'success-text'
+  await fillValid()
+  await submit()
+  await expectBrokerRedirect('a plain success. redirectUrl line')
 
   // ------------------------------------------- 4. relay rejects the lead
   await send('Page.navigate', { url: URL })

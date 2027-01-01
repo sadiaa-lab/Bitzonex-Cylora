@@ -196,7 +196,10 @@ export default function RegistrationForm({ id = 'registration-form', compact = f
 
     const controller = new AbortController()
     controllerRef.current = controller
-    timeoutRef.current = setTimeout(() => controller.abort(), 15000)
+    // Matches submitLead's own TIMEOUT_MS: the relay forwards to the broker
+    // synchronously, and a timeout that fires before the broker answers tells
+    // the visitor their lead failed when it actually landed.
+    timeoutRef.current = setTimeout(() => controller.abort(), 45000)
 
     let result
     try {
@@ -230,9 +233,11 @@ export default function RegistrationForm({ id = 'registration-form', compact = f
       return
     }
 
-    // Registered. A full navigation rather than a client route change, so the
-    // browser lands on a real document with its own noindex head.
-    window.location.assign('/thank-you')
+    // Registered. The relay may hand back the broker's signup page - when it
+    // does, the visitor belongs there. Otherwise the site's own confirmation
+    // page. A full navigation either way, so the browser lands on a real
+    // document.
+    window.location.assign(result.redirectUrl || '/thank-you')
   }
 
   const errorFor = (name) => (errors[name] && touched[name] ? errors[name] : '')

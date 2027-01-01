@@ -14,9 +14,12 @@
 //
 // It was run against theunion-ai.com on 2026-09-24 and every code in
 // FIELD_BY_ERROR except 10089 was observed. The relay then moved to
-// meridianc-au.com on 2026-11-05 and this has NOT been re-run against it - so
-// the table is verified against the previous host and assumed for this one,
-// which is worth knowing before trusting a code it reports.
+// meridianc-au.com on 2026-11-05, and this was re-run there on 2027-01-01
+// while chasing the "lead lands but the form says unreachable" failure:
+// HTTP 400 with {"status":"error","message":"Please enter your first and last
+// name."} - no _debug block, no (#code) suffix, and CORS headers present on
+// both the preflight and the POST response. The success path was NOT probed:
+// it creates a real lead.
 //
 // Re-run it when the endpoint changes, and update this note with the date and
 // the codes actually seen.

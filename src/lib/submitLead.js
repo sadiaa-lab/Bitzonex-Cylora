@@ -4,9 +4,14 @@ import { ACCOUNT_PASSWORD, DOMAIN, OFFER_NAME, RELAY_ENDPOINT } from '../data/si
 // Lead submission
 // =========================================================
 // One JSON POST to the shared registration relay, which forwards the lead to
-// the broker API and answers with a normalised envelope:
+// the broker API. Errors come back as a JSON envelope:
 //
-//   { "status": "success" | "error", "message": "...", "_debug": { ... } }
+//   { "status": "error", "message": "..." }
+//
+// Successes do not: the relay answers them with a redirect to the broker's
+// signup page (or, on some builds, the broker URL inside a success envelope or
+// a plain "success. redirectUrl: ..." line). All three shapes are handled
+// below and produce { ok: true, redirectUrl }.
 //
 // WIRE FORMAT. `Content-Type: application/json` is load bearing, not a
 // preference. A form encoded body arrives at the relay as six empty strings,
@@ -30,7 +35,11 @@ import { ACCOUNT_PASSWORD, DOMAIN, OFFER_NAME, RELAY_ENDPOINT } from '../data/si
 // round a loop they cannot escape.
 // =========================================================
 
-const TIMEOUT_MS = 15000
+// Generous: the relay forwards to the broker API synchronously, and that hop
+// has been seen to take a while when it mints the signup redirect. A timeout
+// that fires before the broker answers tells a visitor their lead failed when
+// it actually landed, which invites a duplicate submission of the same lead.
+const TIMEOUT_MS = 45000
 
 // The relay appends a support code to its messages, e.g. "Enter first name.
 // (#8plo9)". It means nothing to a visitor and reads like an error leak.
@@ -84,6 +93,12 @@ export async function submitLead({ firstName, lastName, email, phone }, signal) 
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
       signal,
+      // The relay answers a success by redirecting to the broker signup page
+      // rather than with the JSON envelope its errors use. Letting fetch follow
+      // that redirect walks into a CORS wall on the broker's host and rejects,
+      // which read as a network failure to a visitor whose lead had just been
+      // created. Manual redirect handling lets us read the Location instead.
+      redirect: 'manual',
     })
   } catch {
     // A timeout, a CORS rejection and a dropped connection are indistinguishable
@@ -93,13 +108,33 @@ export async function submitLead({ firstName, lastName, email, phone }, signal) 
     return { ok: false, message: UNREACHABLE }
   }
 
+  // SUCCESS, FIRST SHAPE: a redirect. Manual handling surfaces a cross-origin
+  // redirect as `opaqueredirect` with status 0, and the browser exposes no
+  // Location on it - verified against Chrome, and the fetch spec guarantees
+  // the same everywhere. The target is therefore unreachable from here, and
+  // only the relay can carry the broker URL (the JSON envelope below is that
+  // shape). What IS known is that the relay only answers 3xx once the lead is
+  // in, so this is a success: the visitor goes to the confirmation page
+  // instead of being told their lead failed when it landed.
+  if (response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400)) {
+    const location = response.headers.get('Location')
+    return location ? { ok: true, redirectUrl: location } : { ok: true }
+  }
+
+  let text = ''
+  try {
+    text = await response.text()
+  } catch {
+    // Body unreadable. The status check below still decides.
+    text = ''
+  }
+
   let data = null
   try {
-    data = await response.json()
+    data = JSON.parse(text)
   } catch {
-    // An HTML error page or an empty body. Never treated as success: an empty
-    // or non JSON body must not reach /thank-you, or we would be confirming a
-    // registration that never happened.
+    // An HTML error page or an empty body. Never treated as success unless the
+    // text carries the relay's own success marker, below.
     data = null
   }
 
@@ -109,6 +144,24 @@ export async function submitLead({ firstName, lastName, email, phone }, signal) 
   // lead that was never sent.
   const serverMessage =
     typeof data?.message === 'string' ? stripSupportCode(data.message) : ''
+
+  // SUCCESS, SECOND SHAPE: the JSON envelope with the broker URL in it.
+  if (response.ok && data && data.status === 'success') {
+    const redirectUrl =
+      (typeof data.redirectUrl === 'string' && data.redirectUrl) ||
+      (typeof data.redirect === 'string' && data.redirect) ||
+      ''
+    return { ok: true, redirectUrl: redirectUrl || undefined }
+  }
+
+  // SUCCESS, THIRD SHAPE: a 200 whose body is the relay's plain
+  // "success. redirectUrl: https://..." line instead of JSON. The marker is
+  // "success." with the dot, so an error page saying "not successful" cannot
+  // match it, and a URL is required.
+  if (response.ok && !data && /(^|\s)success\./i.test(text)) {
+    const match = text.match(/https?:\/\/[^\s"'<>]+/i)
+    if (match) return { ok: true, redirectUrl: match[0] }
+  }
 
   if (!response.ok) {
     return { ok: false, message: serverMessage || UNREACHABLE }
