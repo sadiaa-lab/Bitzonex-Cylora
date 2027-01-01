@@ -380,6 +380,7 @@ async function main() {
     'firstName',
     'lastName',
     'offerName',
+    'offerWebsite',
     'password',
     'phone',
   ])
@@ -387,6 +388,10 @@ async function main() {
   check('lastName', body.lastName, 'Clarke')
   check('email', body.email, 'jordan@example.com')
   check('offerName routes the lead to this brand', body.offerName, 'BitzonexCylora-Site')
+  // The site's own domain, never the submission page - the page URL belongs
+  // in custom2 alone, and this must not change when the visitor submits from
+  // /faq or /contact.
+  check('offerWebsite is the site domain, not the page URL', body.offerWebsite, 'bitzonexcylora-au.com')
   check('password constant', body.password, 'Lh23s3')
   check('phone is E.164 and trunk-free', body.phone, '+61412345678')
   // The campaign fields are read from window.location at submit time, not when
@@ -583,10 +588,12 @@ async function main() {
     'firstName',
     'lastName',
     'offerName',
+    'offerWebsite',
     'password',
     'phone',
   ])
   check('offerName routes the lead to this brand', contactBody.offerName, 'BitzonexCylora-Site')
+  check('offerWebsite is the site domain on the contact page too', contactBody.offerWebsite, 'bitzonexcylora-au.com')
   check('phone is E.164', contactBody.phone, '+61412345678')
   check('custom1 is the visitor domain', contactBody.custom1, contactFrom.hostname)
   check('custom2 is the contact page URL', contactBody.custom2, contactFrom.href)

@@ -1,4 +1,4 @@
-import { ACCOUNT_PASSWORD, OFFER_NAME, RELAY_ENDPOINT } from '../data/site.js'
+import { ACCOUNT_PASSWORD, DOMAIN, OFFER_NAME, RELAY_ENDPOINT } from '../data/site.js'
 
 // =========================================================
 // Lead submission
@@ -14,13 +14,14 @@ import { ACCOUNT_PASSWORD, OFFER_NAME, RELAY_ENDPOINT } from '../data/site.js'
 // visitor typed. Send JSON or the form is broken in a way that only shows up
 // in production.
 //
-// NINE KEYS GO OUT. The relay adds `ip` itself from the connection, so it is
+// TEN KEYS GO OUT. The relay adds `ip` itself from the connection, so it is
 // never read or sent here. `password` is the template constant every site
 // built on this template ships in its public bundle; it is not a secret.
 // `offerName` is what routes the lead to this brand, and omitting it drops
-// the lead into a shared default funnel instead. `custom1`..`custom3` are the
-// campaign fields (visitor domain, exact page URL, campaign marker) and are
-// read from window.location at submit time.
+// the lead into a shared default funnel instead. `offerWebsite` is the site's
+// own domain, constant, never the submission page. `custom1`..`custom3` are
+// the campaign fields (visitor domain, exact page URL, campaign marker) and
+// are read from window.location at submit time.
 //
 // FAILURE HAS TWO FLAVOURS and the visitor is told different things for each:
 // a 2xx carrying status "error" is the relay rejecting what was typed, so
@@ -67,6 +68,10 @@ export async function submitLead({ firstName, lastName, email, phone }, signal) 
     password: ACCOUNT_PASSWORD,
     phone: String(phone ?? '').trim(),
     offerName: OFFER_NAME,
+    // The site's own domain, the same constant the canonical URLs use. It is
+    // NOT the submission page: the page URL travels in custom2 alone, so this
+    // stays put no matter which page a visitor submits from.
+    offerWebsite: DOMAIN,
     custom1,
     custom2,
     custom3: 'a',
