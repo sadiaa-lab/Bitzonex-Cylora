@@ -233,11 +233,10 @@ export default function RegistrationForm({ id = 'registration-form', compact = f
       return
     }
 
-    // Registered. The relay may hand back the broker's signup page - when it
-    // does, the visitor belongs there. Otherwise the site's own confirmation
-    // page. A full navigation either way, so the browser lands on a real
-    // document.
-    window.location.assign(result.redirectUrl || '/thank-you')
+    // Registered. The site's own confirmation page, as it always was. The
+    // relay's broker URL is deliberately NOT followed: the campaign flow ends
+    // on the site's thank you page.
+    window.location.assign('/thank-you')
   }
 
   const errorFor = (name) => (errors[name] && touched[name] ? errors[name] : '')

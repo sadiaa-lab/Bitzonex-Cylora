@@ -468,9 +468,10 @@ async function main() {
   }
   checkThat('success navigates to /thank-you', successPath === '/thank-you', successPath)
 
-  // The three success shapes the live relay actually uses. Each must take the
-  // visitor to the broker URL, never to an error message: the lead is already
-  // created by the time these responses come back.
+  // The three success shapes the live relay actually uses. Every one must
+  // land on the site's own thank you page - never on the broker URL, never on
+  // an error message. The lead is already created by the time these responses
+  // come back.
   const fillValid = async () => {
     await fill('firstName', 'Jordan')
     await fill('lastName', 'Clarke')
@@ -479,15 +480,15 @@ async function main() {
     await setConsent(true)
     await wait(150)
   }
-  const expectBrokerRedirect = async (label) => {
+  const expectThankYou = async (label) => {
     const reached = await requestAfterSubmit()
     checkThat(`${label} made a request`, reached === 1, `captured ${reached}`)
-    let at = ''
-    for (let i = 0; i < 40 && !at.startsWith(REDIRECT_URL); i++) {
+    let at = await pathNow()
+    for (let i = 0; i < 40 && at !== '/thank-you'; i++) {
       await wait(150)
-      at = await evaluate('location.href')
+      at = await pathNow()
     }
-    checkThat(`${label} sends the visitor to the broker signup page`, at.startsWith(REDIRECT_URL), at)
+    checkThat(`${label} lands on the site's thank you page, not the broker URL`, at === '/thank-you', at)
   }
 
   console.log('\n--- 3b. success arrives as a redirect (302) ---')
@@ -517,7 +518,7 @@ async function main() {
   replyMode = 'redirect-json'
   await fillValid()
   await submit()
-  await expectBrokerRedirect('a redirectUrl in the success envelope')
+  await expectThankYou('a redirectUrl in the success envelope')
 
   console.log('\n--- 3d. success is the plain success. redirectUrl line ---')
   await send('Page.navigate', { url: URL })
@@ -526,7 +527,7 @@ async function main() {
   replyMode = 'success-text'
   await fillValid()
   await submit()
-  await expectBrokerRedirect('a plain success. redirectUrl line')
+  await expectThankYou('a plain success. redirectUrl line')
 
   // ------------------------------------------- 4. relay rejects the lead
   await send('Page.navigate', { url: URL })

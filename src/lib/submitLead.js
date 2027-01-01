@@ -10,8 +10,8 @@ import { ACCOUNT_PASSWORD, DOMAIN, OFFER_NAME, RELAY_ENDPOINT } from '../data/si
 //
 // Successes do not: the relay answers them with a redirect to the broker's
 // signup page (or, on some builds, the broker URL inside a success envelope or
-// a plain "success. redirectUrl: ..." line). All three shapes are handled
-// below and produce { ok: true, redirectUrl }.
+// a plain "success. redirectUrl: ..." line). All three shapes are recognised
+// as success; the visitor always lands on the site's own thank you page.
 //
 // WIRE FORMAT. `Content-Type: application/json` is load bearing, not a
 // preference. A form encoded body arrives at the relay as six empty strings,
@@ -109,16 +109,12 @@ export async function submitLead({ firstName, lastName, email, phone }, signal) 
   }
 
   // SUCCESS, FIRST SHAPE: a redirect. Manual handling surfaces a cross-origin
-  // redirect as `opaqueredirect` with status 0, and the browser exposes no
-  // Location on it - verified against Chrome, and the fetch spec guarantees
-  // the same everywhere. The target is therefore unreachable from here, and
-  // only the relay can carry the broker URL (the JSON envelope below is that
-  // shape). What IS known is that the relay only answers 3xx once the lead is
-  // in, so this is a success: the visitor goes to the confirmation page
-  // instead of being told their lead failed when it landed.
+  // redirect as `opaqueredirect` with status 0. The relay only answers 3xx
+  // once the lead is in, so this is a success, full stop. Where the redirect
+  // points is deliberately not read or followed: the visitor's destination is
+  // the site's own thank you page, decided by the form, not the relay.
   if (response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400)) {
-    const location = response.headers.get('Location')
-    return location ? { ok: true, redirectUrl: location } : { ok: true }
+    return { ok: true }
   }
 
   let text = ''
@@ -145,13 +141,11 @@ export async function submitLead({ firstName, lastName, email, phone }, signal) 
   const serverMessage =
     typeof data?.message === 'string' ? stripSupportCode(data.message) : ''
 
-  // SUCCESS, SECOND SHAPE: the JSON envelope with the broker URL in it.
+  // SUCCESS, SECOND SHAPE: the JSON envelope. A redirectUrl field may ride
+  // along on some relay builds; it is ignored on purpose - the visitor's
+  // destination is the site's own thank you page.
   if (response.ok && data && data.status === 'success') {
-    const redirectUrl =
-      (typeof data.redirectUrl === 'string' && data.redirectUrl) ||
-      (typeof data.redirect === 'string' && data.redirect) ||
-      ''
-    return { ok: true, redirectUrl: redirectUrl || undefined }
+    return { ok: true }
   }
 
   // SUCCESS, THIRD SHAPE: a 200 whose body is the relay's plain
@@ -160,7 +154,7 @@ export async function submitLead({ firstName, lastName, email, phone }, signal) 
   // match it, and a URL is required.
   if (response.ok && !data && /(^|\s)success\./i.test(text)) {
     const match = text.match(/https?:\/\/[^\s"'<>]+/i)
-    if (match) return { ok: true, redirectUrl: match[0] }
+    if (match) return { ok: true }
   }
 
   if (!response.ok) {
